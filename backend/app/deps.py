@@ -1,4 +1,5 @@
 from collections.abc import AsyncIterator
+from urllib.parse import unquote
 from fastapi import Depends, Header, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -56,8 +57,8 @@ async def get_current_user(
             raise AppError(401, ErrorCode.UNAUTHORIZED, "Invalid X-Dev-User-Id header.") from exc
         user_data = TelegramUserData(
             telegram_id=dev_id,
-            username=x_dev_username or f"dev_{dev_id}",
-            first_name=x_dev_first_name or f"Dev User {dev_id}",
+            username=unquote(x_dev_username) if x_dev_username else f"dev_{dev_id}",
+            first_name=unquote(x_dev_first_name) if x_dev_first_name else f"Dev User {dev_id}",
             last_name=None,
         )
     else:

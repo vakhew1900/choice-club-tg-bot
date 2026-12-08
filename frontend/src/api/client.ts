@@ -39,8 +39,8 @@ apiClient.use({
     } else {
       const profile = getActiveDevProfile();
       request.headers.set(ApiHeader.DEV_USER_ID, String(profile.id));
-      request.headers.set(ApiHeader.DEV_FIRST_NAME, profile.firstName);
-      request.headers.set(ApiHeader.DEV_USERNAME, profile.username);
+      request.headers.set(ApiHeader.DEV_FIRST_NAME, encodeURIComponent(profile.firstName));
+      request.headers.set(ApiHeader.DEV_USERNAME, encodeURIComponent(profile.username));
     }
     return request;
   },

@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 import hashlib
 import hmac
 import json
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 from fastapi import Depends, FastAPI
 from httpx import ASGITransport, AsyncClient
@@ -13,6 +13,7 @@ from app.config import Settings
 from app.constants import (
     AppEnv,
     ErrorCode,
+    HEADER_DEV_FIRST_NAME,
     HEADER_DEV_USER_ID,
     HEADER_TELEGRAM_INIT_DATA,
     RoomRole,
@@ -151,9 +152,16 @@ async def test_dev_auth_bypass_works_in_dev_and_fails_in_prod() -> None:
             return {"telegram_id": user.telegram_id, "first_name": user.first_name}
 
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-            resp = await client.get("/me", headers={HEADER_DEV_USER_ID: "9001"})
+            resp = await client.get(
+                "/me",
+                headers={
+                    HEADER_DEV_USER_ID: "9001",
+                    HEADER_DEV_FIRST_NAME: quote("Алиса"),
+                },
+            )
             assert resp.status_code == 200
             assert resp.json()["telegram_id"] == 9001
+            assert resp.json()["first_name"] == "Алиса"
 
             # Switch to prod settings -> dev header must be rejected with 401
             app.dependency_overrides[get_settings] = lambda: prod_settings
