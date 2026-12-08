@@ -56,8 +56,12 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
 
   const [proposalTitle, setProposalTitle] = useState('');
   const [proposalComment, setProposalComment] = useState('');
-  const [scheduleOpen, setScheduleOpen] = useState(false);
-  const [scheduleInput, setScheduleInput] = useState('');
+  const [editOpen, setEditOpen] = useState(false);
+  const [editTitle, setEditTitle] = useState('');
+  const [editDescription, setEditDescription] = useState('');
+  const [editScheduleInput, setEditScheduleInput] = useState('');
+  const [editMaxPerUser, setEditMaxPerUser] = useState<number>(FieldLimit.DEFAULT_PROPOSALS_PER_USER);
+  const [editMaxTotal, setEditMaxTotal] = useState<number>(FieldLimit.DEFAULT_TOTAL_PROPOSALS);
   const [directModalOpen, setDirectModalOpen] = useState(false);
   const [directTitle, setDirectTitle] = useState('');
   const [actionError, setActionError] = useState<string | null>(null);
@@ -110,17 +114,31 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
     }
   };
 
-  const handleSaveSchedule = async (e: FormEvent) => {
+  const openEditModal = () => {
+    setEditTitle(event.title);
+    setEditDescription(event.description ?? '');
+    setEditScheduleInput(toDateTimeLocalValue(event.scheduled_at));
+    setEditMaxPerUser(event.max_proposals_per_user);
+    setEditMaxTotal(event.max_total_proposals);
+    setEditOpen(true);
+  };
+
+  const handleSaveEdit = async (e: FormEvent) => {
     e.preventDefault();
+    if (!editTitle.trim()) return;
     setActionError(null);
     try {
       await updateEvent({
-        scheduled_at: scheduleInput ? new Date(scheduleInput).toISOString() : null,
+        title: editTitle.trim(),
+        description: editDescription.trim() || null,
+        scheduled_at: editScheduleInput ? new Date(editScheduleInput).toISOString() : null,
         timezone: getBrowserTimezone(),
+        max_proposals_per_user: editMaxPerUser,
+        max_total_proposals: editMaxTotal,
       });
-      setScheduleOpen(false);
+      setEditOpen(false);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Не удалось обновить дату');
+      setActionError(err instanceof Error ? err.message : 'Не удалось обновить мероприятие');
     }
   };
 
@@ -128,8 +146,7 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
     setActionError(null);
     try {
       await updateEvent({ scheduled_at: null });
-      setScheduleInput('');
-      setScheduleOpen(false);
+      setEditScheduleInput('');
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Не удалось удалить дату');
     }
@@ -272,12 +289,9 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
             <Button
               variant={ButtonVariant.SECONDARY}
               size={ButtonSize.SM}
-              onClick={() => {
-                setScheduleInput(toDateTimeLocalValue(event.scheduled_at));
-                setScheduleOpen(true);
-              }}
+              onClick={openEditModal}
             >
-              Изменить дату
+              Редактировать
             </Button>
           )}
         </div>
@@ -503,24 +517,76 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
         </div>
       </Card>
 
-      <Modal open={scheduleOpen} title="Дата и время мероприятия" onClose={() => setScheduleOpen(false)}>
-        <form onSubmit={handleSaveSchedule} className="space-y-3">
-          <input
-            type="datetime-local"
-            value={scheduleInput}
-            onChange={(e) => setScheduleInput(e.target.value)}
-            className="w-full rounded-xl border border-[var(--app-border)] bg-[var(--app-bg)] px-3 py-2 text-sm"
-          />
-          <div className="flex gap-2">
-            <Button type="submit" fullWidth>
-              Сохранить
-            </Button>
-            {event.scheduled_at && (
-              <Button variant={ButtonVariant.DANGER} onClick={handleClearSchedule}>
-                Удалить
-              </Button>
-            )}
+      <Modal open={editOpen} title="Редактировать мероприятие" onClose={() => setEditOpen(false)}>
+        <form onSubmit={handleSaveEdit} className="space-y-3">
+          <div className="space-y-1">
+            <label className="block text-sm font-medium">Название</label>
+            <input
+              type="text"
+              required
+              maxLength={FieldLimit.EVENT_TITLE}
+              value={editTitle}
+              onChange={(e) => setEditTitle(e.target.value)}
+              className="w-full rounded-xl border border-[var(--app-border)] bg-[var(--app-bg)] px-3 py-2 text-sm"
+            />
           </div>
+
+          <div className="space-y-1">
+            <label className="block text-sm font-medium">Описание (опционально)</label>
+            <textarea
+              rows={2}
+              maxLength={FieldLimit.EVENT_DESCRIPTION}
+              value={editDescription}
+              onChange={(e) => setEditDescription(e.target.value)}
+              className="w-full rounded-xl border border-[var(--app-border)] bg-[var(--app-bg)] px-3 py-2 text-sm"
+            />
+          </div>
+
+          <div className="space-y-1">
+            <label className="block text-sm font-medium">Дата и время (опционально)</label>
+            <div className="flex gap-2">
+              <input
+                type="datetime-local"
+                value={editScheduleInput}
+                onChange={(e) => setEditScheduleInput(e.target.value)}
+                className="flex-1 min-w-0 rounded-xl border border-[var(--app-border)] bg-[var(--app-bg)] px-3 py-2 text-sm"
+              />
+              {(editScheduleInput || event.scheduled_at) && (
+                <Button variant={ButtonVariant.DANGER} size={ButtonSize.SM} onClick={handleClearSchedule}>
+                  Убрать дату
+                </Button>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <label className="block text-xs font-medium">Вариантов на участника</label>
+              <input
+                type="number"
+                min={1}
+                max={FieldLimit.MAX_PROPOSALS_PER_USER_CAP}
+                value={editMaxPerUser}
+                onChange={(e) => setEditMaxPerUser(Number(e.target.value))}
+                className="w-full rounded-xl border border-[var(--app-border)] bg-[var(--app-bg)] px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="block text-xs font-medium">Общий лимит вариантов</label>
+              <input
+                type="number"
+                min={2}
+                max={FieldLimit.MAX_TOTAL_PROPOSALS_CAP}
+                value={editMaxTotal}
+                onChange={(e) => setEditMaxTotal(Number(e.target.value))}
+                className="w-full rounded-xl border border-[var(--app-border)] bg-[var(--app-bg)] px-3 py-2 text-sm"
+              />
+            </div>
+          </div>
+
+          <Button type="submit" fullWidth disabled={!editTitle.trim()}>
+            Сохранить изменения
+          </Button>
         </form>
       </Modal>
 
