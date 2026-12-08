@@ -1,0 +1,202 @@
+from datetime import datetime, timedelta
+from typing import Final, Protocol
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.constants import (
+    DEFAULT_TIMEZONE,
+    ensure_utc,
+    NotificationKind,
+    REMINDER_1D_HOURS,
+    REMINDER_3D_HOURS,
+    utcnow,
+)
+from app.logging import get_logger
+from app.models import Event, ScheduledNotification
+from app.repositories import events as event_repo
+from app.repositories import notifications as notif_repo
+from app.repositories import rooms as room_repo
+
+logger = get_logger(__name__)
+
+_RU_MONTHS: Final[dict[int, str]] = {
+    1: "янв",
+    2: "фев",
+    3: "мар",
+    4: "апр",
+    5: "мая",
+    6: "июн",
+    7: "июл",
+    8: "авг",
+    9: "сен",
+    10: "окт",
+    11: "ноя",
+    12: "дек",
+}
+
+_TZ_LABELS: Final[dict[str, str]] = {
+    "Europe/Moscow": "МСК",
+    "UTC": "UTC",
+}
+
+
+class NotificationSender(Protocol):
+    async def send_message(self, telegram_id: int, text: str) -> None: ...
+
+
+def format_event_time(scheduled_at: datetime, tz_name: str) -> str:
+    """Format a UTC datetime in the event's IANA timezone with a readable Russian label."""
+    utc_dt = ensure_utc(scheduled_at)
+    try:
+        tz = ZoneInfo(tz_name)
+    except ZoneInfoNotFoundError:
+        tz = ZoneInfo(DEFAULT_TIMEZONE)
+        tz_name = DEFAULT_TIMEZONE
+    local_dt = utc_dt.astimezone(tz)
+    month_label = _RU_MONTHS[local_dt.month]
+    tz_label = _TZ_LABELS.get(tz_name) or local_dt.tzname() or tz_name
+    return f"{local_dt.day} {month_label}, {local_dt.strftime('%H:%M')} ({tz_label})"
+
+
+def render_notification_text(
+    *,
+    room_name: str,
+    event_title: str,
+    kind: NotificationKind,
+    payload: dict[str, object],
+) -> str:
+    raw_dt = payload.get("scheduled_at")
+    tz_name = str(payload.get("timezone") or DEFAULT_TIMEZONE)
+    formatted_time = (
+        format_event_time(datetime.fromisoformat(str(raw_dt)), tz_name)
+        if raw_dt
+        else None
+    )
+
+    if kind == NotificationKind.TIME_SET and formatted_time:
+        return f"📅 [{room_name}] Назначена дата мероприятия «{event_title}»: {formatted_time}"
+    if kind == NotificationKind.TIME_CHANGED and formatted_time:
+        return f"🕒 [{room_name}] Изменено время мероприятия «{event_title}»: {formatted_time}"
+    if kind == NotificationKind.TIME_REMOVED:
+        return f"🗓 [{room_name}] Дата мероприятия «{event_title}» отменена."
+    if kind == NotificationKind.REMINDER_3D and formatted_time:
+        return f"⏰ [{room_name}] Через 3 дня мероприятие «{event_title}» ({formatted_time})."
+    if kind == NotificationKind.REMINDER_1D and formatted_time:
+        return f"🔔 [{room_name}] Завтра мероприятие «{event_title}» ({formatted_time})!"
+    if kind == NotificationKind.WINNER_DECIDED:
+        winner_title = str(payload.get("winner_title") or "")
+        return f"🏆 [{room_name}] Итог выбора для «{event_title}»: {winner_title}"
+    return f"ℹ️ [{room_name}] Обновление по мероприятию «{event_title}»."
+
+
+async def sync_event_time_notifications(
+    db: AsyncSession,
+    event: Event,
+    action: NotificationKind,
+    now: datetime | None = None,
+) -> None:
+    """Cancel previous unsent reminders and enqueue time change + future 3d/1d reminders."""
+    current_time = ensure_utc(now) if now is not None else utcnow()
+    await notif_repo.cancel_unsent_reminders(db, event.id, cancelled_at=current_time)
+
+    scheduled_utc = ensure_utc(event.scheduled_at) if event.scheduled_at is not None else None
+    payload = {
+        "scheduled_at": scheduled_utc.isoformat() if scheduled_utc else None,
+        "timezone": event.timezone,
+    }
+
+    await notif_repo.create_notification(
+        db,
+        ScheduledNotification(
+            event_id=event.id,
+            kind=action,
+            run_at=current_time,
+            payload_json=payload,
+        ),
+    )
+
+    if scheduled_utc is not None and action in {NotificationKind.TIME_SET, NotificationKind.TIME_CHANGED}:
+        for hours, kind in (
+            (REMINDER_3D_HOURS, NotificationKind.REMINDER_3D),
+            (REMINDER_1D_HOURS, NotificationKind.REMINDER_1D),
+        ):
+            reminder_at = scheduled_utc - timedelta(hours=hours)
+            if reminder_at > current_time:
+                await notif_repo.create_notification(
+                    db,
+                    ScheduledNotification(
+                        event_id=event.id,
+                        kind=kind,
+                        run_at=reminder_at,
+                        payload_json=payload,
+                    ),
+                )
+
+
+async def enqueue_winner_notification(
+    db: AsyncSession,
+    event: Event,
+    winner_title: str,
+    now: datetime | None = None,
+) -> None:
+    current_time = ensure_utc(now) if now is not None else utcnow()
+    await notif_repo.create_notification(
+        db,
+        ScheduledNotification(
+            event_id=event.id,
+            kind=NotificationKind.WINNER_DECIDED,
+            run_at=current_time,
+            payload_json={"winner_title": winner_title},
+        ),
+    )
+
+
+async def process_due_notifications(
+    db: AsyncSession,
+    sender: NotificationSender,
+    now: datetime | None = None,
+) -> int:
+    """Send all due notifications idempotently; isolate per-user delivery failures."""
+    current_time = ensure_utc(now) if now is not None else utcnow()
+    due_rows = await notif_repo.list_due_notifications(db, current_time)
+    if not due_rows:
+        return 0
+
+    processed = 0
+    for row in due_rows:
+        event = await event_repo.get_event_by_id(db, row.event_id)
+        if event is None:
+            row.cancelled_at = current_time
+            continue
+
+        room = await room_repo.get_room_by_id(db, event.room_id)
+        if room is None:
+            row.cancelled_at = current_time
+            continue
+
+        members = await room_repo.list_room_members_with_users(db, room.id)
+        text = render_notification_text(
+            room_name=room.name,
+            event_title=event.title,
+            kind=NotificationKind(row.kind),
+            payload=row.payload_json or {},
+        )
+
+        for _, user in members:
+            try:
+                await sender.send_message(user.telegram_id, text)
+            except Exception as exc:
+                logger.warning(
+                    "notification_delivery_failed",
+                    notification_id=row.id,
+                    event_id=event.id,
+                    telegram_id=user.telegram_id,
+                    error=str(exc),
+                )
+
+        row.sent_at = current_time
+        processed += 1
+
+    await db.commit()
+    logger.info("notifications_processed", count=processed)
+    return processed

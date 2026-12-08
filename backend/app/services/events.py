@@ -7,6 +7,7 @@ from app.constants import (
     ensure_utc,
     ErrorCode,
     EventStatus,
+    NotificationKind,
     RoomRole,
     SelectionMode,
 )
@@ -15,6 +16,7 @@ from app.logging import get_logger
 from app.models import Event, PikucoResult, Proposal, RoomMember, User
 from app.repositories import events as event_repo
 from app.repositories import rooms as room_repo
+from app.services import notifications as notification_service
 from app.schemas.events import (
     EventCreateRequest,
     EventDetailResponse,
@@ -249,6 +251,12 @@ async def create_event(
         )
         await event_repo.create_proposal(db, winner_proposal)
         event.winner_proposal_id = winner_proposal.id
+        await notification_service.enqueue_winner_notification(db, event, payload.direct_winner_title)
+
+    if scheduled_at is not None:
+        await notification_service.sync_event_time_notifications(
+            db, event, NotificationKind.TIME_SET
+        )
 
     await db.commit()
     logger.info("event_created", event_id=event.id, room_id=room_id, direct=bool(payload.direct_winner_title))
@@ -273,6 +281,8 @@ async def update_event(
 ) -> EventDetailResponse:
     event, member = await get_event_and_member(db, event_id, user.id, require_admin=True)
     fields = payload.model_fields_set
+    previous_scheduled_at = event.scheduled_at
+    previous_timezone = event.timezone
 
     if "title" in fields and payload.title is not None:
         event.title = payload.title
@@ -298,6 +308,19 @@ async def update_event(
                 f"max_total_proposals cannot exceed {settings.max_total_proposals_cap}.",
             )
         event.max_total_proposals = payload.max_total_proposals
+
+    schedule_changed = (
+        ("scheduled_at" in fields and event.scheduled_at != previous_scheduled_at)
+        or ("timezone" in fields and event.timezone != previous_timezone and event.scheduled_at is not None)
+    )
+    if schedule_changed:
+        if previous_scheduled_at is None and event.scheduled_at is not None:
+            action = NotificationKind.TIME_SET
+        elif event.scheduled_at is None:
+            action = NotificationKind.TIME_REMOVED
+        else:
+            action = NotificationKind.TIME_CHANGED
+        await notification_service.sync_event_time_notifications(db, event, action)
 
     await db.commit()
     return await build_event_detail(db, event, member)

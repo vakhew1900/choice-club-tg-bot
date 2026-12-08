@@ -1,0 +1,156 @@
+from datetime import datetime, timedelta, timezone
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.constants import EventStatus, NotificationKind, RoomRole
+from app.models import Event, Room, RoomMember, ScheduledNotification, User
+from app.services.notifications import (
+    enqueue_winner_notification,
+    format_event_time,
+    process_due_notifications,
+    sync_event_time_notifications,
+)
+
+
+class RecordingSender:
+    def __init__(self, fail_for_ids: set[int] | None = None) -> None:
+        self.fail_for_ids = fail_for_ids or set()
+        self.sent: list[tuple[int, str]] = []
+
+    async def send_message(self, telegram_id: int, text: str) -> None:
+        if telegram_id in self.fail_for_ids:
+            raise RuntimeError(f"TelegramForbiddenError: bot blocked by {telegram_id}")
+        self.sent.append((telegram_id, text))
+
+
+async def _seed_room_and_event(
+    db: AsyncSession,
+    scheduled_at: datetime | None = None,
+    tz_name: str = "Europe/Moscow",
+) -> tuple[Event, list[User]]:
+    alice = User(telegram_id=501, username="alice", first_name="Alice")
+    bob = User(telegram_id=502, username="bob", first_name="Bob")
+    db.add_all([alice, bob])
+    await db.flush()
+
+    room = Room(name="Книжный клуб", invite_token="tok-notif", created_by=alice.id)
+    db.add(room)
+    await db.flush()
+    db.add_all(
+        [
+            RoomMember(room_id=room.id, user_id=alice.id, role=RoomRole.ADMIN),
+            RoomMember(room_id=room.id, user_id=bob.id, role=RoomRole.MEMBER),
+        ]
+    )
+    event = Event(
+        room_id=room.id,
+        created_by=alice.id,
+        title="Декабрьская встреча",
+        scheduled_at=scheduled_at,
+        timezone=tz_name,
+        status=EventStatus.COLLECTING,
+        max_proposals_per_user=2,
+        max_total_proposals=20,
+    )
+    db.add(event)
+    await db.commit()
+    return event, [alice, bob]
+
+
+async def test_schedule_five_days_ahead_creates_immediate_3d_and_1d(db_session: AsyncSession) -> None:
+    now = datetime(2026, 12, 10, 12, 0, tzinfo=timezone.utc)
+    event, _ = await _seed_room_and_event(db_session, scheduled_at=now + timedelta(days=5))
+
+    await sync_event_time_notifications(db_session, event, NotificationKind.TIME_SET, now=now)
+    await db_session.commit()
+
+    rows = list((await db_session.execute(select(ScheduledNotification))).scalars().all())
+    kinds = {row.kind for row in rows if row.cancelled_at is None}
+    assert kinds == {
+        NotificationKind.TIME_SET,
+        NotificationKind.REMINDER_3D,
+        NotificationKind.REMINDER_1D,
+    }
+
+
+async def test_schedule_48h_ahead_skips_past_3d_reminder(db_session: AsyncSession) -> None:
+    now = datetime(2026, 12, 10, 12, 0, tzinfo=timezone.utc)
+    event, _ = await _seed_room_and_event(db_session, scheduled_at=now + timedelta(hours=48))
+
+    await sync_event_time_notifications(db_session, event, NotificationKind.TIME_SET, now=now)
+    await db_session.commit()
+
+    rows = list((await db_session.execute(select(ScheduledNotification))).scalars().all())
+    active_kinds = {row.kind for row in rows if row.cancelled_at is None}
+    assert active_kinds == {NotificationKind.TIME_SET, NotificationKind.REMINDER_1D}
+
+
+async def test_reschedule_and_clear_cancels_prior_unsent_reminders(db_session: AsyncSession) -> None:
+    now = datetime(2026, 12, 10, 12, 0, tzinfo=timezone.utc)
+    event, _ = await _seed_room_and_event(db_session, scheduled_at=now + timedelta(days=5))
+
+    await sync_event_time_notifications(db_session, event, NotificationKind.TIME_SET, now=now)
+    await db_session.commit()
+
+    # Update scheduled_at -> previous reminders cancelled, time_changed + new reminders added
+    event.scheduled_at = now + timedelta(days=7)
+    await sync_event_time_notifications(
+        db_session, event, NotificationKind.TIME_CHANGED, now=now + timedelta(minutes=5)
+    )
+    await db_session.commit()
+
+    rows = list((await db_session.execute(select(ScheduledNotification))).scalars().all())
+    cancelled_reminders = [
+        r for r in rows if r.cancelled_at is not None and r.kind in {NotificationKind.REMINDER_3D, NotificationKind.REMINDER_1D}
+    ]
+    assert len(cancelled_reminders) == 2
+
+    # Clear scheduled_at -> remaining active reminders cancelled and time_removed enqueued
+    event.scheduled_at = None
+    await sync_event_time_notifications(
+        db_session, event, NotificationKind.TIME_REMOVED, now=now + timedelta(minutes=10)
+    )
+    await db_session.commit()
+
+    rows_after = list((await db_session.execute(select(ScheduledNotification))).scalars().all())
+    active_reminders = [
+        r for r in rows_after if r.cancelled_at is None and r.kind in {NotificationKind.REMINDER_3D, NotificationKind.REMINDER_1D}
+    ]
+    assert active_reminders == []
+    assert any(r.kind == NotificationKind.TIME_REMOVED and r.cancelled_at is None for r in rows_after)
+
+
+async def test_process_due_notifications_idempotent_and_resilient_to_blocked_user(
+    db_session: AsyncSession,
+) -> None:
+    now = datetime(2026, 12, 10, 12, 0, tzinfo=timezone.utc)
+    event, [alice, bob] = await _seed_room_and_event(
+        db_session,
+        scheduled_at=datetime(2026, 12, 18, 16, 0, tzinfo=timezone.utc),
+        tz_name="Europe/Moscow",
+    )
+
+    await enqueue_winner_notification(db_session, event, winner_title="Дюна", now=now)
+    await db_session.commit()
+
+    # Alice blocked the bot -> Bob must still receive the notification
+    sender = RecordingSender(fail_for_ids={alice.telegram_id})
+    processed = await process_due_notifications(db_session, sender, now=now + timedelta(seconds=1))
+    assert processed == 1
+    assert len(sender.sent) == 1
+    assert sender.sent[0][0] == bob.telegram_id
+    assert "Дюна" in sender.sent[0][1]
+
+    # Second run is idempotent -> 0 processed, no duplicate messages
+    processed_again = await process_due_notifications(db_session, sender, now=now + timedelta(seconds=60))
+    assert processed_again == 0
+    assert len(sender.sent) == 1
+
+
+def test_format_event_time_renders_iana_timezone() -> None:
+    # 16:00 UTC == 19:00 Europe/Moscow (MSK)
+    dt = datetime(2026, 12, 18, 16, 0, tzinfo=timezone.utc)
+    formatted = format_event_time(dt, "Europe/Moscow")
+    assert "18 дек" in formatted
+    assert "19:00" in formatted
+    assert "МСК" in formatted

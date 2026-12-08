@@ -18,6 +18,7 @@ from app.schemas.selection import (
     PikucoSubmitRequest,
     VoteRequest,
 )
+from app.services import notifications as notification_service
 from app.services.events import (
     aggregate_pikuco_leaderboard,
     build_event_detail,
@@ -176,6 +177,7 @@ async def decide_event(
 
     event.winner_proposal_id = winner.id
     event.status = EventStatus.DECIDED
+    await notification_service.enqueue_winner_notification(db, event, winner.title)
     await db.commit()
     logger.info("event_decided", event_id=event.id, winner_proposal_id=winner.id)
     return await build_event_detail(db, event, member)
