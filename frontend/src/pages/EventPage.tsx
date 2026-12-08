@@ -64,6 +64,7 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
   const [editMaxTotal, setEditMaxTotal] = useState<number>(FieldLimit.DEFAULT_TOTAL_PROPOSALS);
   const [directModalOpen, setDirectModalOpen] = useState(false);
   const [directTitle, setDirectTitle] = useState('');
+  const [selectedExistingWinnerId, setSelectedExistingWinnerId] = useState<string>('');
   const [actionError, setActionError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -209,14 +210,32 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
 
   const handleDirectDecide = async (e: FormEvent) => {
     e.preventDefault();
-    if (!directTitle.trim()) return;
     setActionError(null);
     try {
-      await decide({ directWinnerTitle: directTitle.trim() });
+      if (directTitle.trim()) {
+        await decide({ directWinnerTitle: directTitle.trim() });
+      } else if (selectedExistingWinnerId) {
+        await decide({ winnerProposalId: Number(selectedExistingWinnerId) });
+      } else {
+        return;
+      }
       setDirectTitle('');
+      setSelectedExistingWinnerId('');
       setDirectModalOpen(false);
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Не удалось зафиксировать решение');
+    }
+  };
+
+  const handleReopenSelection = async () => {
+    if (!window.confirm('Сбросить итог и открыть выбор заново? Участникам придёт сообщение в боте.')) {
+      return;
+    }
+    setActionError(null);
+    try {
+      await changeMode(EventStatus.COLLECTING, null);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Не удалось переоткрыть выбор');
     }
   };
 
@@ -299,12 +318,36 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
       </Card>
 
       {event.status === EventStatus.DECIDED && event.winner_title && (
-        <Card className="border-[var(--app-success)] bg-green-500/10 space-y-1">
+        <Card className="border-[var(--app-success)] bg-green-500/10 space-y-2">
           <div className="inline-flex items-center gap-2 text-[var(--app-success)] font-semibold">
             <TrophyIcon size="md" />
             <span>Итоговый выбор</span>
           </div>
           <Text variant={TextVariant.TITLE}>{event.winner_title}</Text>
+          {isAdmin && (
+            <div className="flex flex-wrap gap-2 pt-1">
+              <Button
+                variant={ButtonVariant.SECONDARY}
+                size={ButtonSize.SM}
+                onClick={() => {
+                  setDirectTitle('');
+                  setSelectedExistingWinnerId(
+                    event.winner_proposal_id ? String(event.winner_proposal_id) : '',
+                  );
+                  setDirectModalOpen(true);
+                }}
+              >
+                Изменить итог
+              </Button>
+              <Button
+                variant={ButtonVariant.SECONDARY}
+                size={ButtonSize.SM}
+                onClick={handleReopenSelection}
+              >
+                Переоткрыть выбор
+              </Button>
+            </div>
+          )}
         </Card>
       )}
 
@@ -592,24 +635,55 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
 
       <Modal
         open={directModalOpen}
-        title="Прямой выбор победителя"
+        title={event.status === EventStatus.DECIDED ? 'Изменить итоговый выбор' : 'Прямой выбор победителя'}
         onClose={() => setDirectModalOpen(false)}
       >
         <form onSubmit={handleDirectDecide} className="space-y-3">
           <Text variant={TextVariant.MUTED}>
-            Зафиксировать итоговое решение напрямую, минуя голосование и режимы выбора.
+            {event.status === EventStatus.DECIDED
+              ? 'Выберите другой вариант из списка или введите новый текст. Участникам придёт сообщение об изменении итога.'
+              : 'Зафиксировать итоговое решение напрямую, минуя голосование и режимы выбора.'}
           </Text>
-          <input
-            type="text"
-            required
-            maxLength={FieldLimit.PROPOSAL_TITLE}
-            value={directTitle}
-            onChange={(e) => setDirectTitle(e.target.value)}
-            placeholder="Итоговое название"
-            className="w-full rounded-xl border border-[var(--app-border)] bg-[var(--app-bg)] px-3 py-2 text-sm"
-          />
-          <Button type="submit" fullWidth disabled={!directTitle.trim()}>
-            Зафиксировать
+          {event.proposals.length > 0 && (
+            <div className="space-y-1">
+              <label className="block text-sm font-medium">Выбрать из предложенных</label>
+              <select
+                value={selectedExistingWinnerId}
+                onChange={(e) => {
+                  setSelectedExistingWinnerId(e.target.value);
+                  if (e.target.value) setDirectTitle('');
+                }}
+                className="w-full rounded-xl border border-[var(--app-border)] bg-[var(--app-bg)] px-3 py-2 text-sm"
+              >
+                <option value="">— Не выбрано —</option>
+                {event.proposals.map((p) => (
+                  <option key={p.id} value={String(p.id)}>
+                    {p.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          <div className="space-y-1">
+            <label className="block text-sm font-medium">Или ввести новый вариант текстом</label>
+            <input
+              type="text"
+              maxLength={FieldLimit.PROPOSAL_TITLE}
+              value={directTitle}
+              onChange={(e) => {
+                setDirectTitle(e.target.value);
+                if (e.target.value.trim()) setSelectedExistingWinnerId('');
+              }}
+              placeholder="Итоговое название"
+              className="w-full rounded-xl border border-[var(--app-border)] bg-[var(--app-bg)] px-3 py-2 text-sm"
+            />
+          </div>
+          <Button
+            type="submit"
+            fullWidth
+            disabled={!directTitle.trim() && !selectedExistingWinnerId}
+          >
+            {event.status === EventStatus.DECIDED ? 'Сохранить новый итог' : 'Зафиксировать'}
           </Button>
         </form>
       </Modal>

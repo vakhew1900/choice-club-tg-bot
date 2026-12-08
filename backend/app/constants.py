@@ -32,6 +32,8 @@ class NotificationKind(StrEnum):
     REMINDER_3D = "reminder_3d"
     REMINDER_1D = "reminder_1d"
     WINNER_DECIDED = "winner_decided"
+    WINNER_CHANGED = "winner_changed"
+    SELECTION_REOPENED = "selection_reopened"
 
 
 class ErrorCode(StrEnum):

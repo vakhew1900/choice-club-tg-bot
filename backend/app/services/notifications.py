@@ -86,6 +86,11 @@ def render_notification_text(
     if kind == NotificationKind.WINNER_DECIDED:
         winner_title = str(payload.get("winner_title") or "")
         return f"🏆 [{room_name}] Итог выбора для «{event_title}»: {winner_title}"
+    if kind == NotificationKind.WINNER_CHANGED:
+        winner_title = str(payload.get("winner_title") or "")
+        return f"🔄 [{room_name}] Итог выбора для «{event_title}» изменён: {winner_title}"
+    if kind == NotificationKind.SELECTION_REOPENED:
+        return f"↩️ [{room_name}] Итог выбора для «{event_title}» сброшен. Выбор открыт заново!"
     return f"ℹ️ [{room_name}] Обновление по мероприятию «{event_title}»."
 
 
@@ -137,6 +142,26 @@ async def enqueue_winner_notification(
     db: AsyncSession,
     event: Event,
     winner_title: str,
+    *,
+    changed: bool = False,
+    now: datetime | None = None,
+) -> None:
+    current_time = ensure_utc(now) if now is not None else utcnow()
+    kind = NotificationKind.WINNER_CHANGED if changed else NotificationKind.WINNER_DECIDED
+    await notif_repo.create_notification(
+        db,
+        ScheduledNotification(
+            event_id=event.id,
+            kind=kind,
+            run_at=current_time,
+            payload_json={"winner_title": winner_title},
+        ),
+    )
+
+
+async def enqueue_selection_reopened_notification(
+    db: AsyncSession,
+    event: Event,
     now: datetime | None = None,
 ) -> None:
     current_time = ensure_utc(now) if now is not None else utcnow()
@@ -144,9 +169,9 @@ async def enqueue_winner_notification(
         db,
         ScheduledNotification(
             event_id=event.id,
-            kind=NotificationKind.WINNER_DECIDED,
+            kind=NotificationKind.SELECTION_REOPENED,
             run_at=current_time,
-            payload_json={"winner_title": winner_title},
+            payload_json={},
         ),
     )
 

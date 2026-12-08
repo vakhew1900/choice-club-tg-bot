@@ -44,8 +44,13 @@ async def change_selection_mode(
 ) -> EventDetailResponse:
     event, member = await get_event_and_member(db, event_id, user.id, require_admin=True)
 
-    if event.status == EventStatus.DECIDED:
-        raise AppError(409, ErrorCode.EVENT_ALREADY_DECIDED, "Cannot change mode after decision.")
+    was_decided = event.status == EventStatus.DECIDED
+    if was_decided and payload.status != EventStatus.COLLECTING:
+        raise AppError(
+            409,
+            ErrorCode.EVENT_ALREADY_DECIDED,
+            "Reopen event to collecting before starting a new selection mode.",
+        )
 
     if payload.status == EventStatus.SELECTING:
         proposal_count = await event_repo.count_proposals_by_event(db, event.id)
@@ -64,12 +69,17 @@ async def change_selection_mode(
 
     event.status = payload.status
     event.selection_mode = payload.selection_mode
+    if was_decided and payload.status == EventStatus.COLLECTING:
+        event.winner_proposal_id = None
+        await notification_service.enqueue_selection_reopened_notification(db, event)
+
     await db.commit()
     logger.info(
         "event_mode_changed",
         event_id=event.id,
         status=event.status,
         selection_mode=event.selection_mode,
+        reopened=was_decided,
     )
     return await build_event_detail(db, event, member)
 
@@ -155,9 +165,7 @@ async def decide_event(
     user: User,
 ) -> EventDetailResponse:
     event, member = await get_event_and_member(db, event_id, user.id, require_admin=True)
-
-    if event.status == EventStatus.DECIDED:
-        raise AppError(409, ErrorCode.EVENT_ALREADY_DECIDED, "Event is already decided.")
+    was_decided = event.status == EventStatus.DECIDED
 
     if payload.winner_proposal_id is not None:
         proposal = await event_repo.get_proposal_by_id(db, event.id, payload.winner_proposal_id)
@@ -177,7 +185,14 @@ async def decide_event(
 
     event.winner_proposal_id = winner.id
     event.status = EventStatus.DECIDED
-    await notification_service.enqueue_winner_notification(db, event, winner.title)
+    await notification_service.enqueue_winner_notification(
+        db, event, winner.title, changed=was_decided
+    )
     await db.commit()
-    logger.info("event_decided", event_id=event.id, winner_proposal_id=winner.id)
+    logger.info(
+        "event_decided",
+        event_id=event.id,
+        winner_proposal_id=winner.id,
+        changed=was_decided,
+    )
     return await build_event_detail(db, event, member)

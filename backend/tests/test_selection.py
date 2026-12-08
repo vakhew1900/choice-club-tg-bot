@@ -199,3 +199,79 @@ async def test_decide_by_proposal_and_direct_title_locks_event(
     assert direct_decide.status_code == 200
     assert direct_decide.json()["status"] == EventStatus.DECIDED
     assert direct_decide.json()["winner_title"] == "The Matrix"
+
+
+async def test_admin_can_change_winner_or_reopen_decided_event_with_notifications(
+    app_with_client: tuple[object, AsyncClient],
+) -> None:
+    app, client = app_with_client
+    event_id, [p1, p2], alice, bob = await _setup_event_with_proposals(client, ["Dune", "Arrival"])
+
+    # Initial decision: p1
+    first = await client.post(
+        f"/api/events/{event_id}/decide",
+        json={"winner_proposal_id": p1},
+        headers=alice,
+    )
+    assert first.status_code == 200
+    assert first.json()["winner_title"] == "Dune"
+
+    # Non-admin cannot change decision
+    bob_try = await client.post(
+        f"/api/events/{event_id}/decide",
+        json={"winner_proposal_id": p2},
+        headers=bob,
+    )
+    assert bob_try.status_code == 403
+
+    # Admin changes decision to p2 -> status stays decided, winner updated
+    changed = await client.post(
+        f"/api/events/{event_id}/decide",
+        json={"winner_proposal_id": p2},
+        headers=alice,
+    )
+    assert changed.status_code == 200
+    assert changed.json()["status"] == EventStatus.DECIDED
+    assert changed.json()["winner_proposal_id"] == p2
+    assert changed.json()["winner_title"] == "Arrival"
+
+    # Admin reopens event back to collecting -> winner cleared, new proposals allowed
+    reopened = await client.post(
+        f"/api/events/{event_id}/mode",
+        json={"status": EventStatus.COLLECTING, "selection_mode": None},
+        headers=alice,
+    )
+    assert reopened.status_code == 200
+    assert reopened.json()["status"] == EventStatus.COLLECTING
+    assert reopened.json()["winner_proposal_id"] is None
+    assert reopened.json()["winner_title"] is None
+
+    added = await client.post(
+        f"/api/events/{event_id}/proposals",
+        json={"title": "Solaris"},
+        headers=bob,
+    )
+    assert added.status_code == 201
+
+    # Verify notifications queued: winner_decided, winner_changed, selection_reopened
+    from sqlalchemy import select
+    from app.constants import NotificationKind
+    from app.models import ScheduledNotification
+
+    async with app.state.session_maker() as session:
+        rows = list(
+            (
+                await session.execute(
+                    select(ScheduledNotification)
+                    .where(ScheduledNotification.event_id == event_id)
+                    .order_by(ScheduledNotification.id.asc())
+                )
+            )
+            .scalars()
+            .all()
+        )
+    assert [r.kind for r in rows] == [
+        NotificationKind.WINNER_DECIDED,
+        NotificationKind.WINNER_CHANGED,
+        NotificationKind.SELECTION_REOPENED,
+    ]
