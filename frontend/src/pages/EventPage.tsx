@@ -30,7 +30,7 @@ import {
   SelectionMode,
 } from '../constants/domain';
 import { useEventDetail } from '../hooks/useEventDetail';
-import { formatLocalDateTime, getBrowserTimezone } from '../lib/telegram';
+import { formatLocalDateTime, getBrowserTimezone, toDateTimeLocalValue } from '../lib/telegram';
 
 interface EventPageProps {
   eventId: number;
@@ -273,11 +273,7 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
               variant={ButtonVariant.SECONDARY}
               size={ButtonSize.SM}
               onClick={() => {
-                setScheduleInput(
-                  event.scheduled_at
-                    ? new Date(event.scheduled_at).toISOString().slice(0, 16)
-                    : '',
-                );
+                setScheduleInput(toDateTimeLocalValue(event.scheduled_at));
                 setScheduleOpen(true);
               }}
             >
