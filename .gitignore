@@ -21,6 +21,7 @@ frontend/.vite/
 
 # Superpowers scratch
 .superpowers/
+docs/superpowers/
 
 # IDE / OS
 .vscode/
