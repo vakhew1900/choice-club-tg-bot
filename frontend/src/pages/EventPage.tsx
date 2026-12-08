@@ -12,6 +12,9 @@ import {
   VoteIcon,
   WheelIcon,
 } from '../components/icons/Icons';
+import { PikucoBracket } from '../components/selection/PikucoBracket';
+import { VotingPanel } from '../components/selection/VotingPanel';
+import { WheelOfFortune } from '../components/selection/WheelOfFortune';
 import { Badge, BadgeTone } from '../components/ui/Badge';
 import { Button, ButtonSize, ButtonVariant } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
@@ -46,6 +49,8 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
     addProposal,
     deleteProposal,
     changeMode,
+    vote,
+    submitPikuco,
     decide,
   } = useEventDetail(eventId);
 
@@ -131,6 +136,13 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
   };
 
   const handleStartMode = async (mode: SelectionMode) => {
+    if (
+      event.status === EventStatus.SELECTING &&
+      event.selection_mode !== mode &&
+      !window.confirm('Смена режима очистит текущие голоса и результаты. Продолжить?')
+    ) {
+      return;
+    }
     setActionError(null);
     try {
       await changeMode(EventStatus.SELECTING, mode);
@@ -140,11 +152,41 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
   };
 
   const handleReturnCollecting = async () => {
+    if (!window.confirm('Вернуться к сбору вариантов? Текущие голоса и результаты будут сброшены.')) {
+      return;
+    }
     setActionError(null);
     try {
       await changeMode(EventStatus.COLLECTING, null);
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Не удалось вернуть в сбор вариантов');
+    }
+  };
+
+  const handleVote = async (proposalId: number) => {
+    setActionError(null);
+    try {
+      await vote(proposalId);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Не удалось проголосовать');
+    }
+  };
+
+  const handlePikucoSubmit = async (winnerProposalId: number, scores: Record<string, number>) => {
+    setActionError(null);
+    try {
+      await submitPikuco(winnerProposalId, scores);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Не удалось отправить результат Pikuco');
+    }
+  };
+
+  const handleDecideProposal = async (winnerProposalId: number) => {
+    setActionError(null);
+    try {
+      await decide({ winnerProposalId });
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Не удалось зафиксировать победителя');
     }
   };
 
@@ -319,6 +361,35 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
           </div>
         </Card>
       )}
+
+      {event.status === EventStatus.SELECTING &&
+        event.selection_mode === SelectionMode.VOTING && (
+          <VotingPanel
+            event={event}
+            isAdmin={isAdmin}
+            onVote={handleVote}
+            onDecide={handleDecideProposal}
+          />
+        )}
+
+      {event.status === EventStatus.SELECTING &&
+        event.selection_mode === SelectionMode.PIKUCO && (
+          <PikucoBracket
+            event={event}
+            isAdmin={isAdmin}
+            onSubmitResult={handlePikucoSubmit}
+            onDecide={handleDecideProposal}
+          />
+        )}
+
+      {event.status === EventStatus.SELECTING &&
+        event.selection_mode === SelectionMode.WHEEL && (
+          <WheelOfFortune
+            event={event}
+            isAdmin={isAdmin}
+            onDecide={handleDecideProposal}
+          />
+        )}
 
       <Card className="space-y-3">
         <div className="flex items-center justify-between gap-2">
