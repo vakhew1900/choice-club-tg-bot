@@ -11,6 +11,7 @@ from app.models import User
 from app.rate_limit import SlidingWindowRateLimiter
 from app.routers import events as events_router
 from app.routers import rooms as rooms_router
+from app.routers import selection as selection_router
 from app.schemas.rooms import MeResponse
 
 
@@ -59,6 +60,7 @@ def create_app(
 
     app.include_router(rooms_router.router)
     app.include_router(events_router.router)
+    app.include_router(selection_router.router)
     return app
 
 
