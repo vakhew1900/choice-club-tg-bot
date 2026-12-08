@@ -8,24 +8,34 @@ Telegram-бот и Mini App для книжного клуба, киноклуб
 - **База данных:** настраивается через `DATABASE_URL` в `.env`. Локально работает SQLite (`sqlite+aiosqlite:///./dev.db`), в Docker Compose используется PostgreSQL (`postgresql+asyncpg://...`).
 - **Frontend (Mini App):** React 19, TypeScript, Vite, Tailwind CSS, `openapi-typescript` + `openapi-fetch`.
 
-## Локальный запуск (dev)
+## Быстрый тестовый запуск в браузере (без Telegram и Docker)
 
-1. Скопируйте `.env.example` в `.env` в корне репозитория и при необходимости укажите `BOT_TOKEN` и `WEBAPP_URL`.
-2. Установите зависимости бэкенда и примените миграции:
-   ```powershell
-   cd backend
-   python -m venv .venv
-   .\.venv\Scripts\pip.exe install -e ".[dev]"
-   .\.venv\Scripts\alembic.exe upgrade head
-   .\.venv\Scripts\uvicorn.exe app.main:app --reload --port 8000
-   ```
-3. В другом терминале запустите Mini App:
+Подходит, чтобы быстро покликать интерфейс на локальной SQLite с панелью переключения тестовых пользователей (**Алиса**, **Боб**, **Катя**).
+
+1. Скопируйте `.env.example` в `backend\.env` (в нём уже стоят `ENV=dev`, `DEV_AUTH_BYPASS=true` и `DATABASE_URL=sqlite+aiosqlite:///./dev.db`).
+2. Один раз соберите фронтенд (в Windows PowerShell запускайте `npm.cmd`):
    ```powershell
    cd frontend
-   npm install
-   npm run dev
+   npm.cmd install
+   npm.cmd run build
    ```
-   При `ENV=dev` и `DEV_AUTH_BYPASS=true` в браузере доступна панель переключения тестовых пользователей (Алиса, Боб, Катя).
+3. Примените миграции и поднимите сервер:
+   ```powershell
+   cd ..\backend
+   .\.venv\Scripts\alembic.exe upgrade head
+   .\.venv\Scripts\uvicorn.exe app.main:app --host 127.0.0.1 --port 8000
+   ```
+4. Откройте в браузере **`http://localhost:8000`**.
+
+> Если нужен hot-reload фронтенда при правках интерфейса, запустите в отдельном терминале `npm.cmd run dev` в папке `frontend` и откройте `http://localhost:5173` (запросы `/api/*` проксируются на `localhost:8000`).
+
+### Первичная установка виртуального окружения (если `backend\.venv` ещё не создан)
+
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\pip.exe install -e ".[dev]"
+```
 
 ## Генерация OpenAPI-клиента
 
@@ -66,7 +76,7 @@ ngrok http 8000
 
 ## Деплой на VPS (Docker Compose)
 
-1. Подготовьте `.env` на сервере (`ENV=prod`, `DEV_AUTH_BYPASS=false`, `BOT_TOKEN`, `WEBAPP_URL=https://club.example.com`, `DATABASE_URL=postgresql+asyncpg://club:club@postgres:5432/club`).
+1. Скопируйте `.env.prod.example` в `.env` на сервере и заполните `BOT_TOKEN`, `WEBAPP_URL` и пароль PostgreSQL (`POSTGRES_PASSWORD` + `DATABASE_URL`).
 2. Запустите сервисы:
    ```bash
    docker compose up -d --build
