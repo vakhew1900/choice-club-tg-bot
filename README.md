@@ -74,6 +74,8 @@ ngrok http 8000
 
 Укажите полученный `https://...` адрес в `WEBAPP_URL` в `.env` и в настройках бота через `@BotFather`.
 
+Подробная пошаговая инструкция для Windows (через Docker Compose и без Docker, включая настройку `@BotFather`, Menu Button и перезапуск туннеля): [docs/telegram-local-setup.md](docs/telegram-local-setup.md).
+
 ## Деплой на VPS (Docker Compose)
 
 1. Скопируйте `.env.prod.example` в `.env` на сервере и заполните `BOT_TOKEN`, `WEBAPP_URL` и пароль PostgreSQL (`POSTGRES_PASSWORD` + `DATABASE_URL`).
