@@ -1,0 +1,34 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-club}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-club}
+      POSTGRES_DB: ${POSTGRES_DB:-club}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-club} -d ${POSTGRES_DB:-club}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      ENV: ${ENV:-prod}
+      DEV_AUTH_BYPASS: ${DEV_AUTH_BYPASS:-false}
+      DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://club:club@postgres:5432/club}
+      PORT: ${PORT:-8000}
+    ports:
+      - "${PORT:-8000}:8000"
+
+volumes:
+  pgdata:

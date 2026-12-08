@@ -1,0 +1,79 @@
+# Choice Book Club (Telegram Bot + Mini App)
+
+Telegram-бот и Mini App для книжного клуба, киноклуба и других совместных встреч. Участники заходят в комнаты по ссылке-приглашению, предлагают варианты на мероприятия и выбирают победителя голосованием, турниром Pikuco или колесом фортуны (на получение и на выбывание). Администратор также может задать итоговое решение напрямую.
+
+## Стек
+
+- **Backend и бот:** Python 3.12+, FastAPI, aiogram 3, SQLAlchemy 2 (async), Alembic, structlog.
+- **База данных:** настраивается через `DATABASE_URL` в `.env`. Локально работает SQLite (`sqlite+aiosqlite:///./dev.db`), в Docker Compose используется PostgreSQL (`postgresql+asyncpg://...`).
+- **Frontend (Mini App):** React 19, TypeScript, Vite, Tailwind CSS, `openapi-typescript` + `openapi-fetch`.
+
+## Локальный запуск (dev)
+
+1. Скопируйте `.env.example` в `.env` в корне репозитория и при необходимости укажите `BOT_TOKEN` и `WEBAPP_URL`.
+2. Установите зависимости бэкенда и примените миграции:
+   ```powershell
+   cd backend
+   python -m venv .venv
+   .\.venv\Scripts\pip.exe install -e ".[dev]"
+   .\.venv\Scripts\alembic.exe upgrade head
+   .\.venv\Scripts\uvicorn.exe app.main:app --reload --port 8000
+   ```
+3. В другом терминале запустите Mini App:
+   ```powershell
+   cd frontend
+   npm install
+   npm run dev
+   ```
+   При `ENV=dev` и `DEV_AUTH_BYPASS=true` в браузере доступна панель переключения тестовых пользователей (Алиса, Боб, Катя).
+
+## Генерация OpenAPI-клиента
+
+При изменении API на бэкенде обновите схему и сгенерированные типы:
+
+```powershell
+backend\.venv\Scripts\python.exe backend\scripts\export_openapi.py
+cd frontend
+npm run generate:api
+```
+
+## Тесты и сборка
+
+```powershell
+# Backend
+backend\.venv\Scripts\pytest.exe backend/tests -v
+
+# Frontend
+cd frontend
+npm run test
+npm run typecheck
+npm run build
+```
+
+После `npm run build` FastAPI автоматически отдаёт собранную статику Mini App из `frontend/dist` по адресу `http://localhost:8000`.
+
+## Проверка в Telegram локально (туннель)
+
+Telegram требует HTTPS для Mini App. Запустите локальный сервер на порту `8000` и откройте туннель:
+
+```bash
+cloudflared tunnel --url http://localhost:8000
+# или
+ngrok http 8000
+```
+
+Укажите полученный `https://...` адрес в `WEBAPP_URL` в `.env` и в настройках бота через `@BotFather`.
+
+## Деплой на VPS (Docker Compose)
+
+1. Подготовьте `.env` на сервере (`ENV=prod`, `DEV_AUTH_BYPASS=false`, `BOT_TOKEN`, `WEBAPP_URL=https://club.example.com`, `DATABASE_URL=postgresql+asyncpg://club:club@postgres:5432/club`).
+2. Запустите сервисы:
+   ```bash
+   docker compose up -d --build
+   ```
+3. Пример конфигурации Caddy для HTTPS:
+   ```caddyfile
+   club.example.com {
+       reverse_proxy localhost:8000
+   }
+   ```
