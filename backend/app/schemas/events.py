@@ -1,4 +1,5 @@
 from datetime import datetime
+from uuid import UUID
 from pydantic import BaseModel, Field, field_validator
 
 from app.constants import (
@@ -109,9 +110,9 @@ class ProposalCreateRequest(BaseModel):
 
 
 class ProposalResponse(BaseModel):
-    id: int
-    event_id: int
-    author_id: int
+    id: UUID
+    event_id: UUID
+    author_id: UUID
     author_name: str
     title: str
     comment: str | None
@@ -120,7 +121,7 @@ class ProposalResponse(BaseModel):
 
 
 class ParticipantStatusResponse(BaseModel):
-    user_id: int
+    user_id: UUID
     telegram_id: int
     username: str | None
     first_name: str
@@ -131,15 +132,15 @@ class ParticipantStatusResponse(BaseModel):
 
 
 class PikucoLeaderboardEntry(BaseModel):
-    proposal_id: int
+    proposal_id: UUID
     title: str
     total_wins: int
     first_places: int
 
 
 class EventSummaryResponse(BaseModel):
-    id: int
-    room_id: int
+    id: UUID
+    room_id: UUID
     title: str
     description: str | None
     scheduled_at: datetime | None
@@ -147,14 +148,14 @@ class EventSummaryResponse(BaseModel):
     status: EventStatus
     selection_mode: SelectionMode | None
     proposal_count: int
-    winner_proposal_id: int | None
+    winner_proposal_id: UUID | None
     winner_title: str | None
     created_at: datetime
 
 
 class EventDetailResponse(BaseModel):
-    id: int
-    room_id: int
+    id: UUID
+    room_id: UUID
     my_role: RoomRole
     title: str
     description: str | None
@@ -164,11 +165,11 @@ class EventDetailResponse(BaseModel):
     selection_mode: SelectionMode | None
     max_proposals_per_user: int
     max_total_proposals: int
-    winner_proposal_id: int | None
+    winner_proposal_id: UUID | None
     winner_title: str | None
     created_at: datetime
     proposals: list[ProposalResponse]
     participants: list[ParticipantStatusResponse]
-    my_vote_proposal_id: int | None
+    my_vote_proposal_id: UUID | None
     my_pikuco_submitted: bool
     pikuco_leaderboard: list[PikucoLeaderboardEntry]

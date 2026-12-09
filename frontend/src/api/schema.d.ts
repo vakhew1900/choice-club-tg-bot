@@ -306,7 +306,7 @@ export interface components {
         /** DecideEventRequest */
         DecideEventRequest: {
             /** Winner Proposal Id */
-            winner_proposal_id?: number | null;
+            winner_proposal_id?: string | null;
             /** Direct Winner Title */
             direct_winner_title?: string | null;
         };
@@ -338,10 +338,16 @@ export interface components {
         };
         /** EventDetailResponse */
         EventDetailResponse: {
-            /** Id */
-            id: number;
-            /** Room Id */
-            room_id: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Room Id
+             * Format: uuid
+             */
+            room_id: string;
             my_role: components["schemas"]["RoomRole"];
             /** Title */
             title: string;
@@ -358,7 +364,7 @@ export interface components {
             /** Max Total Proposals */
             max_total_proposals: number;
             /** Winner Proposal Id */
-            winner_proposal_id: number | null;
+            winner_proposal_id: string | null;
             /** Winner Title */
             winner_title: string | null;
             /**
@@ -371,7 +377,7 @@ export interface components {
             /** Participants */
             participants: components["schemas"]["ParticipantStatusResponse"][];
             /** My Vote Proposal Id */
-            my_vote_proposal_id: number | null;
+            my_vote_proposal_id: string | null;
             /** My Pikuco Submitted */
             my_pikuco_submitted: boolean;
             /** Pikuco Leaderboard */
@@ -389,10 +395,16 @@ export interface components {
         EventStatus: "collecting" | "selecting" | "decided";
         /** EventSummaryResponse */
         EventSummaryResponse: {
-            /** Id */
-            id: number;
-            /** Room Id */
-            room_id: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Room Id
+             * Format: uuid
+             */
+            room_id: string;
             /** Title */
             title: string;
             /** Description */
@@ -406,7 +418,7 @@ export interface components {
             /** Proposal Count */
             proposal_count: number;
             /** Winner Proposal Id */
-            winner_proposal_id: number | null;
+            winner_proposal_id: string | null;
             /** Winner Title */
             winner_title: string | null;
             /**
@@ -442,8 +454,11 @@ export interface components {
         };
         /** MeResponse */
         MeResponse: {
-            /** Id */
-            id: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
             /** Telegram Id */
             telegram_id: number;
             /** Username */
@@ -459,8 +474,11 @@ export interface components {
         };
         /** ParticipantStatusResponse */
         ParticipantStatusResponse: {
-            /** User Id */
-            user_id: number;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
             /** Telegram Id */
             telegram_id: number;
             /** Username */
@@ -477,8 +495,11 @@ export interface components {
         };
         /** PikucoLeaderboardEntry */
         PikucoLeaderboardEntry: {
-            /** Proposal Id */
-            proposal_id: number;
+            /**
+             * Proposal Id
+             * Format: uuid
+             */
+            proposal_id: string;
             /** Title */
             title: string;
             /** Total Wins */
@@ -488,8 +509,11 @@ export interface components {
         };
         /** PikucoSubmitRequest */
         PikucoSubmitRequest: {
-            /** Winner Proposal Id */
-            winner_proposal_id: number;
+            /**
+             * Winner Proposal Id
+             * Format: uuid
+             */
+            winner_proposal_id: string;
             /** Scores */
             scores: {
                 [key: string]: number;
@@ -504,12 +528,21 @@ export interface components {
         };
         /** ProposalResponse */
         ProposalResponse: {
-            /** Id */
-            id: number;
-            /** Event Id */
-            event_id: number;
-            /** Author Id */
-            author_id: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+            /**
+             * Author Id
+             * Format: uuid
+             */
+            author_id: string;
             /** Author Name */
             author_name: string;
             /** Title */
@@ -531,8 +564,11 @@ export interface components {
         };
         /** RoomDetailResponse */
         RoomDetailResponse: {
-            /** Id */
-            id: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
             /** Name */
             name: string;
             my_role: components["schemas"]["RoomRole"];
@@ -556,8 +592,11 @@ export interface components {
         };
         /** RoomMemberResponse */
         RoomMemberResponse: {
-            /** User Id */
-            user_id: number;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
             /** Telegram Id */
             telegram_id: number;
             /** Username */
@@ -580,8 +619,11 @@ export interface components {
         RoomRole: "admin" | "member";
         /** RoomSummaryResponse */
         RoomSummaryResponse: {
-            /** Id */
-            id: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
             /** Name */
             name: string;
             my_role: components["schemas"]["RoomRole"];
@@ -633,8 +675,11 @@ export interface components {
         };
         /** VoteRequest */
         VoteRequest: {
-            /** Proposal Id */
-            proposal_id: number;
+            /**
+             * Proposal Id
+             * Format: uuid
+             */
+            proposal_id: string;
         };
     };
     responses: never;
@@ -819,7 +864,7 @@ export interface operations {
                 "X-Dev-First-Name"?: string | null;
             };
             path: {
-                room_id: number;
+                room_id: string;
             };
             cookie?: never;
         };
@@ -855,7 +900,7 @@ export interface operations {
                 "X-Dev-First-Name"?: string | null;
             };
             path: {
-                room_id: number;
+                room_id: string;
             };
             cookie?: never;
         };
@@ -889,7 +934,7 @@ export interface operations {
                 "X-Dev-First-Name"?: string | null;
             };
             path: {
-                room_id: number;
+                room_id: string;
             };
             cookie?: never;
         };
@@ -929,7 +974,7 @@ export interface operations {
                 "X-Dev-First-Name"?: string | null;
             };
             path: {
-                room_id: number;
+                room_id: string;
             };
             cookie?: never;
         };
@@ -965,7 +1010,7 @@ export interface operations {
                 "X-Dev-First-Name"?: string | null;
             };
             path: {
-                room_id: number;
+                room_id: string;
             };
             cookie?: never;
         };
@@ -999,8 +1044,8 @@ export interface operations {
                 "X-Dev-First-Name"?: string | null;
             };
             path: {
-                room_id: number;
-                user_id: number;
+                room_id: string;
+                user_id: string;
             };
             cookie?: never;
         };
@@ -1040,8 +1085,8 @@ export interface operations {
                 "X-Dev-First-Name"?: string | null;
             };
             path: {
-                room_id: number;
-                user_id: number;
+                room_id: string;
+                user_id: string;
             };
             cookie?: never;
         };
@@ -1075,7 +1120,7 @@ export interface operations {
                 "X-Dev-First-Name"?: string | null;
             };
             path: {
-                room_id: number;
+                room_id: string;
             };
             cookie?: never;
         };
@@ -1111,7 +1156,7 @@ export interface operations {
                 "X-Dev-First-Name"?: string | null;
             };
             path: {
-                room_id: number;
+                room_id: string;
             };
             cookie?: never;
         };
@@ -1151,7 +1196,7 @@ export interface operations {
                 "X-Dev-First-Name"?: string | null;
             };
             path: {
-                event_id: number;
+                event_id: string;
             };
             cookie?: never;
         };
@@ -1187,7 +1232,7 @@ export interface operations {
                 "X-Dev-First-Name"?: string | null;
             };
             path: {
-                event_id: number;
+                event_id: string;
             };
             cookie?: never;
         };
@@ -1221,7 +1266,7 @@ export interface operations {
                 "X-Dev-First-Name"?: string | null;
             };
             path: {
-                event_id: number;
+                event_id: string;
             };
             cookie?: never;
         };
@@ -1261,7 +1306,7 @@ export interface operations {
                 "X-Dev-First-Name"?: string | null;
             };
             path: {
-                event_id: number;
+                event_id: string;
             };
             cookie?: never;
         };
@@ -1301,8 +1346,8 @@ export interface operations {
                 "X-Dev-First-Name"?: string | null;
             };
             path: {
-                event_id: number;
-                proposal_id: number;
+                event_id: string;
+                proposal_id: string;
             };
             cookie?: never;
         };
@@ -1336,7 +1381,7 @@ export interface operations {
                 "X-Dev-First-Name"?: string | null;
             };
             path: {
-                event_id: number;
+                event_id: string;
             };
             cookie?: never;
         };
@@ -1376,7 +1421,7 @@ export interface operations {
                 "X-Dev-First-Name"?: string | null;
             };
             path: {
-                event_id: number;
+                event_id: string;
             };
             cookie?: never;
         };
@@ -1416,7 +1461,7 @@ export interface operations {
                 "X-Dev-First-Name"?: string | null;
             };
             path: {
-                event_id: number;
+                event_id: string;
             };
             cookie?: never;
         };
@@ -1456,7 +1501,7 @@ export interface operations {
                 "X-Dev-First-Name"?: string | null;
             };
             path: {
-                event_id: number;
+                event_id: string;
             };
             cookie?: never;
         };

@@ -16,8 +16,8 @@ import { Text, TextVariant } from '../ui/Text';
 interface PikucoBracketProps {
   event: EventDetailResponse;
   isAdmin: boolean;
-  onSubmitResult: (winnerProposalId: number, scores: Record<string, number>) => Promise<void>;
-  onDecide: (winnerProposalId: number) => Promise<void>;
+  onSubmitResult: (winnerProposalId: string, scores: Record<string, number>) => Promise<void>;
+  onDecide: (winnerProposalId: string) => Promise<void>;
 }
 
 export function PikucoBracket({
@@ -40,7 +40,7 @@ export function PikucoBracket({
   const [bracket, setBracket] = useState<BracketState | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submittedLocal, setSubmittedLocal] = useState(false);
-  const [selectedWinnerId, setSelectedWinnerId] = useState<number | null>(null);
+  const [selectedWinnerId, setSelectedWinnerId] = useState<string | null>(null);
   const [deciding, setDeciding] = useState(false);
 
   const currentMatch = bracket ? getCurrentMatch(bracket) : null;
@@ -56,7 +56,7 @@ export function PikucoBracket({
     setBracket(createBracket(options));
   };
 
-  const handlePick = (winnerId: number) => {
+  const handlePick = (winnerId: string) => {
     setBracket((prev) => (prev ? pickMatchWinner(prev, winnerId) : prev));
   };
 
@@ -192,7 +192,7 @@ export function PikucoBracket({
           <div className="flex flex-wrap gap-2">
             <select
               value={effectiveWinnerId ?? ''}
-              onChange={(e) => setSelectedWinnerId(Number(e.target.value))}
+              onChange={(e) => setSelectedWinnerId(e.target.value)}
               className="flex-1 min-w-0 rounded-xl border border-[var(--app-border)] bg-[var(--app-bg)] px-3 py-2 text-sm"
             >
               {event.proposals.map((p) => (

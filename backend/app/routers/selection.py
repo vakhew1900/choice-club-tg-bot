@@ -1,3 +1,4 @@
+from uuid import UUID
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -21,7 +22,7 @@ router = APIRouter(prefix="/api/events", tags=["selection"])
     dependencies=[Depends(enforce_rate_limit)],
 )
 async def change_mode(
-    event_id: int,
+    event_id: UUID,
     payload: EventModeRequest,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -35,7 +36,7 @@ async def change_mode(
     dependencies=[Depends(enforce_rate_limit)],
 )
 async def vote(
-    event_id: int,
+    event_id: UUID,
     payload: VoteRequest,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -49,7 +50,7 @@ async def vote(
     dependencies=[Depends(enforce_rate_limit)],
 )
 async def submit_pikuco(
-    event_id: int,
+    event_id: UUID,
     payload: PikucoSubmitRequest,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -63,7 +64,7 @@ async def submit_pikuco(
     dependencies=[Depends(enforce_rate_limit)],
 )
 async def decide(
-    event_id: int,
+    event_id: UUID,
     payload: DecideEventRequest,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),

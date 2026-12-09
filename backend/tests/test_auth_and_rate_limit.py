@@ -21,6 +21,7 @@ from app.constants import (
 from app.db import Base, create_engine_and_sessionmaker
 from app.deps import get_current_user, get_db, get_settings, require_room_admin, require_room_member
 from app.errors import AppError, app_error_handler
+from app.ids import new_uuid
 from app.models import Room, RoomMember, User
 from app.rate_limit import SlidingWindowRateLimiter
 
@@ -102,21 +103,23 @@ def test_verify_expired_init_data_raises_401() -> None:
 def test_sliding_window_rate_limiter_blocks_31st_request() -> None:
     now = [1000.0]
     limiter = SlidingWindowRateLimiter(max_requests=30, window_seconds=60, clock=lambda: now[0])
+    user_a = new_uuid()
+    user_b = new_uuid()
 
     for _ in range(30):
-        limiter.check(user_id=7)
+        limiter.check(user_id=user_a)
 
     with pytest.raises(AppError) as exc_info:
-        limiter.check(user_id=7)
+        limiter.check(user_id=user_a)
     assert exc_info.value.status_code == 429
     assert exc_info.value.code == ErrorCode.RATE_LIMIT_EXCEEDED
 
     # Different user is unaffected
-    limiter.check(user_id=8)
+    limiter.check(user_id=user_b)
 
-    # After 61 seconds window slides and user 7 can make requests again
+    # After 61 seconds window slides and user_a can make requests again
     now[0] += 61.0
-    limiter.check(user_id=7)
+    limiter.check(user_id=user_a)
 
 
 async def test_dev_auth_bypass_works_in_dev_and_fails_in_prod() -> None:

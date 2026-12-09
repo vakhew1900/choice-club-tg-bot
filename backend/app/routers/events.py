@@ -1,3 +1,4 @@
+from uuid import UUID
 from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -30,7 +31,7 @@ router = APIRouter(tags=["events"])
     dependencies=[Depends(require_room_member)],
 )
 async def list_room_events(
-    room_id: int,
+    room_id: UUID,
     db: AsyncSession = Depends(get_db),
 ) -> list[EventSummaryResponse]:
     return await event_service.list_room_events(db, room_id)
@@ -43,7 +44,7 @@ async def list_room_events(
     dependencies=[Depends(enforce_rate_limit)],
 )
 async def create_event(
-    room_id: int,
+    room_id: UUID,
     payload: EventCreateRequest,
     db: AsyncSession = Depends(get_db),
     member: RoomMember = Depends(require_room_admin),
@@ -54,7 +55,7 @@ async def create_event(
 
 @router.get("/api/events/{event_id}", response_model=EventDetailResponse)
 async def get_event(
-    event_id: int,
+    event_id: UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> EventDetailResponse:
@@ -67,7 +68,7 @@ async def get_event(
     dependencies=[Depends(enforce_rate_limit)],
 )
 async def update_event(
-    event_id: int,
+    event_id: UUID,
     payload: EventUpdateRequest,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -82,7 +83,7 @@ async def update_event(
     dependencies=[Depends(enforce_rate_limit)],
 )
 async def delete_event(
-    event_id: int,
+    event_id: UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> Response:
@@ -97,7 +98,7 @@ async def delete_event(
     dependencies=[Depends(enforce_rate_limit)],
 )
 async def add_proposal(
-    event_id: int,
+    event_id: UUID,
     payload: ProposalCreateRequest,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -111,8 +112,8 @@ async def add_proposal(
     dependencies=[Depends(enforce_rate_limit)],
 )
 async def delete_proposal(
-    event_id: int,
-    proposal_id: int,
+    event_id: UUID,
+    proposal_id: UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> Response:

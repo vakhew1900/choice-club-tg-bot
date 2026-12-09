@@ -39,7 +39,7 @@ export async function joinRoom(inviteToken: string): Promise<RoomDetailResponse>
   return data;
 }
 
-export async function fetchRoomDetail(roomId: number): Promise<RoomDetailResponse> {
+export async function fetchRoomDetail(roomId: string): Promise<RoomDetailResponse> {
   const { data, error, response } = await apiClient.GET('/api/rooms/{room_id}', {
     params: { path: { room_id: roomId } },
   });
@@ -47,7 +47,7 @@ export async function fetchRoomDetail(roomId: number): Promise<RoomDetailRespons
   return data;
 }
 
-export async function renameRoom(roomId: number, name: string): Promise<RoomDetailResponse> {
+export async function renameRoom(roomId: string, name: string): Promise<RoomDetailResponse> {
   const { data, error, response } = await apiClient.PATCH('/api/rooms/{room_id}', {
     params: { path: { room_id: roomId } },
     body: { name },
@@ -56,14 +56,14 @@ export async function renameRoom(roomId: number, name: string): Promise<RoomDeta
   return data;
 }
 
-export async function deleteRoom(roomId: number): Promise<void> {
+export async function deleteRoom(roomId: string): Promise<void> {
   const { error, response } = await apiClient.DELETE('/api/rooms/{room_id}', {
     params: { path: { room_id: roomId } },
   });
   if (error) throw extractApiError(error, response.status);
 }
 
-export async function rotateRoomInvite(roomId: number): Promise<string> {
+export async function rotateRoomInvite(roomId: string): Promise<string> {
   const { data, error, response } = await apiClient.POST('/api/rooms/{room_id}/invite/rotate', {
     params: { path: { room_id: roomId } },
   });
@@ -71,7 +71,7 @@ export async function rotateRoomInvite(roomId: number): Promise<string> {
   return data.invite_token;
 }
 
-export async function leaveRoom(roomId: number): Promise<void> {
+export async function leaveRoom(roomId: string): Promise<void> {
   const { error, response } = await apiClient.POST('/api/rooms/{room_id}/leave', {
     params: { path: { room_id: roomId } },
   });
@@ -79,8 +79,8 @@ export async function leaveRoom(roomId: number): Promise<void> {
 }
 
 export async function updateMemberRole(
-  roomId: number,
-  userId: number,
+  roomId: string,
+  userId: string,
   role: RoomRole,
 ): Promise<RoomDetailResponse> {
   const { data, error, response } = await apiClient.PATCH(
@@ -94,14 +94,14 @@ export async function updateMemberRole(
   return data;
 }
 
-export async function kickMember(roomId: number, userId: number): Promise<void> {
+export async function kickMember(roomId: string, userId: string): Promise<void> {
   const { error, response } = await apiClient.DELETE('/api/rooms/{room_id}/members/{user_id}', {
     params: { path: { room_id: roomId, user_id: userId } },
   });
   if (error) throw extractApiError(error, response.status);
 }
 
-export async function fetchRoomEvents(roomId: number): Promise<EventSummaryResponse[]> {
+export async function fetchRoomEvents(roomId: string): Promise<EventSummaryResponse[]> {
   const { data, error, response } = await apiClient.GET('/api/rooms/{room_id}/events', {
     params: { path: { room_id: roomId } },
   });
@@ -110,7 +110,7 @@ export async function fetchRoomEvents(roomId: number): Promise<EventSummaryRespo
 }
 
 export async function createEvent(
-  roomId: number,
+  roomId: string,
   body: ApiSchemas['EventCreateRequest'],
 ): Promise<EventDetailResponse> {
   const { data, error, response } = await apiClient.POST('/api/rooms/{room_id}/events', {
@@ -121,7 +121,7 @@ export async function createEvent(
   return data;
 }
 
-export async function fetchEventDetail(eventId: number): Promise<EventDetailResponse> {
+export async function fetchEventDetail(eventId: string): Promise<EventDetailResponse> {
   const { data, error, response } = await apiClient.GET('/api/events/{event_id}', {
     params: { path: { event_id: eventId } },
   });
@@ -130,7 +130,7 @@ export async function fetchEventDetail(eventId: number): Promise<EventDetailResp
 }
 
 export async function updateEvent(
-  eventId: number,
+  eventId: string,
   body: ApiSchemas['EventUpdateRequest'],
 ): Promise<EventDetailResponse> {
   const { data, error, response } = await apiClient.PATCH('/api/events/{event_id}', {
@@ -141,7 +141,7 @@ export async function updateEvent(
   return data;
 }
 
-export async function deleteEvent(eventId: number): Promise<void> {
+export async function deleteEvent(eventId: string): Promise<void> {
   const { error, response } = await apiClient.DELETE('/api/events/{event_id}', {
     params: { path: { event_id: eventId } },
   });
@@ -149,7 +149,7 @@ export async function deleteEvent(eventId: number): Promise<void> {
 }
 
 export async function addProposal(
-  eventId: number,
+  eventId: string,
   title: string,
   comment?: string | null,
 ): Promise<ProposalResponse> {
@@ -161,7 +161,7 @@ export async function addProposal(
   return data;
 }
 
-export async function deleteProposal(eventId: number, proposalId: number): Promise<void> {
+export async function deleteProposal(eventId: string, proposalId: string): Promise<void> {
   const { error, response } = await apiClient.DELETE(
     '/api/events/{event_id}/proposals/{proposal_id}',
     {
@@ -172,7 +172,7 @@ export async function deleteProposal(eventId: number, proposalId: number): Promi
 }
 
 export async function changeEventMode(
-  eventId: number,
+  eventId: string,
   status: EventStatus,
   selectionMode: SelectionMode | null,
 ): Promise<EventDetailResponse> {
@@ -184,7 +184,7 @@ export async function changeEventMode(
   return data;
 }
 
-export async function castVote(eventId: number, proposalId: number): Promise<EventDetailResponse> {
+export async function castVote(eventId: string, proposalId: string): Promise<EventDetailResponse> {
   const { data, error, response } = await apiClient.POST('/api/events/{event_id}/vote', {
     params: { path: { event_id: eventId } },
     body: { proposal_id: proposalId },
@@ -194,8 +194,8 @@ export async function castVote(eventId: number, proposalId: number): Promise<Eve
 }
 
 export async function submitPikuco(
-  eventId: number,
-  winnerProposalId: number,
+  eventId: string,
+  winnerProposalId: string,
   scores: Record<string, number>,
 ): Promise<EventDetailResponse> {
   const { data, error, response } = await apiClient.POST('/api/events/{event_id}/pikuco', {
@@ -207,8 +207,8 @@ export async function submitPikuco(
 }
 
 export async function decideEvent(
-  eventId: number,
-  payload: { winnerProposalId?: number; directWinnerTitle?: string },
+  eventId: string,
+  payload: { winnerProposalId?: string; directWinnerTitle?: string },
 ): Promise<EventDetailResponse> {
   const { data, error, response } = await apiClient.POST('/api/events/{event_id}/decide', {
     params: { path: { event_id: eventId } },

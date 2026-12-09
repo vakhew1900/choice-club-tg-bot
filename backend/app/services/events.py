@@ -1,4 +1,5 @@
 from collections import Counter
+from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -53,13 +54,13 @@ def aggregate_pikuco_leaderboard(
     results: list[PikucoResult],
 ) -> list[PikucoLeaderboardEntry]:
     """Aggregate Pikuco wins and first places across all participant submissions."""
-    total_wins: Counter[int] = Counter()
-    first_places: Counter[int] = Counter()
+    total_wins: Counter[UUID] = Counter()
+    first_places: Counter[UUID] = Counter()
 
     for res in results:
         first_places[res.winner_proposal_id] += 1
         for raw_proposal_id, wins in res.scores_json.items():
-            total_wins[int(raw_proposal_id)] += int(wins)
+            total_wins[UUID(raw_proposal_id)] += int(wins)
 
     entries = [
         PikucoLeaderboardEntry(
@@ -70,14 +71,14 @@ def aggregate_pikuco_leaderboard(
         )
         for proposal in proposals
     ]
-    entries.sort(key=lambda item: (-item.total_wins, -item.first_places, item.proposal_id))
+    entries.sort(key=lambda item: (-item.total_wins, -item.first_places, str(item.proposal_id)))
     return entries
 
 
 async def get_event_and_member(
     db: AsyncSession,
-    event_id: int,
-    user_id: int,
+    event_id: UUID,
+    user_id: UUID,
     *,
     require_admin: bool = False,
 ) -> tuple[Event, RoomMember]:
@@ -102,7 +103,7 @@ async def build_event_detail(
     pikuco_results = await event_repo.list_pikuco_results(db, event.id)
     room_members = await room_repo.list_room_members_with_users(db, event.room_id)
 
-    vote_counts: Counter[int] = Counter(v.proposal_id for v in votes)
+    vote_counts: Counter[UUID] = Counter(v.proposal_id for v in votes)
     voter_ids = {v.user_id for v in votes}
     my_vote_proposal_id = next((v.proposal_id for v in votes if v.user_id == member.user_id), None)
 
@@ -168,7 +169,7 @@ async def build_event_detail(
     )
 
 
-async def list_room_events(db: AsyncSession, room_id: int) -> list[EventSummaryResponse]:
+async def list_room_events(db: AsyncSession, room_id: UUID) -> list[EventSummaryResponse]:
     events = await event_repo.list_room_events(db, room_id)
     event_ids = [ev.id for ev in events]
     proposal_counts = await event_repo.count_proposals_for_events(db, event_ids)
@@ -198,7 +199,7 @@ async def list_room_events(db: AsyncSession, room_id: int) -> list[EventSummaryR
 
 async def create_event(
     db: AsyncSession,
-    room_id: int,
+    room_id: UUID,
     payload: EventCreateRequest,
     member: RoomMember,
     settings: Settings,
@@ -265,7 +266,7 @@ async def create_event(
 
 async def get_event_detail(
     db: AsyncSession,
-    event_id: int,
+    event_id: UUID,
     user: User,
 ) -> EventDetailResponse:
     event, member = await get_event_and_member(db, event_id, user.id, require_admin=False)
@@ -274,7 +275,7 @@ async def get_event_detail(
 
 async def update_event(
     db: AsyncSession,
-    event_id: int,
+    event_id: UUID,
     payload: EventUpdateRequest,
     user: User,
     settings: Settings,
@@ -326,7 +327,7 @@ async def update_event(
     return await build_event_detail(db, event, member)
 
 
-async def delete_event(db: AsyncSession, event_id: int, user: User) -> None:
+async def delete_event(db: AsyncSession, event_id: UUID, user: User) -> None:
     event, _ = await get_event_and_member(db, event_id, user.id, require_admin=True)
     await event_repo.delete_event(db, event)
     await db.commit()
@@ -335,7 +336,7 @@ async def delete_event(db: AsyncSession, event_id: int, user: User) -> None:
 
 async def add_proposal(
     db: AsyncSession,
-    event_id: int,
+    event_id: UUID,
     payload: ProposalCreateRequest,
     user: User,
 ) -> ProposalResponse:
@@ -391,8 +392,8 @@ async def add_proposal(
 
 async def delete_proposal(
     db: AsyncSession,
-    event_id: int,
-    proposal_id: int,
+    event_id: UUID,
+    proposal_id: UUID,
     user: User,
 ) -> None:
     event, member = await get_event_and_member(db, event_id, user.id, require_admin=False)

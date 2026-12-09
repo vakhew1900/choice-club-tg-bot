@@ -1,3 +1,4 @@
+from uuid import UUID
 from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -64,7 +65,7 @@ async def join_room(
 
 @router.get("/{room_id}", response_model=RoomDetailResponse)
 async def get_room(
-    room_id: int,
+    room_id: UUID,
     db: AsyncSession = Depends(get_db),
     member: RoomMember = Depends(require_room_member),
     settings: Settings = Depends(get_settings),
@@ -78,7 +79,7 @@ async def get_room(
     dependencies=[Depends(enforce_rate_limit)],
 )
 async def update_room(
-    room_id: int,
+    room_id: UUID,
     payload: RoomUpdateRequest,
     db: AsyncSession = Depends(get_db),
     member: RoomMember = Depends(require_room_admin),
@@ -93,7 +94,7 @@ async def update_room(
     dependencies=[Depends(enforce_rate_limit), Depends(require_room_admin)],
 )
 async def delete_room(
-    room_id: int,
+    room_id: UUID,
     db: AsyncSession = Depends(get_db),
 ) -> Response:
     await room_service.delete_room(db, room_id)
@@ -106,7 +107,7 @@ async def delete_room(
     dependencies=[Depends(enforce_rate_limit), Depends(require_room_admin)],
 )
 async def rotate_invite(
-    room_id: int,
+    room_id: UUID,
     db: AsyncSession = Depends(get_db),
 ) -> InviteTokenResponse:
     return await room_service.rotate_invite_token(db, room_id)
@@ -118,7 +119,7 @@ async def rotate_invite(
     dependencies=[Depends(enforce_rate_limit)],
 )
 async def leave_room(
-    room_id: int,
+    room_id: UUID,
     db: AsyncSession = Depends(get_db),
     member: RoomMember = Depends(require_room_member),
 ) -> Response:
@@ -132,8 +133,8 @@ async def leave_room(
     dependencies=[Depends(enforce_rate_limit)],
 )
 async def update_member_role(
-    room_id: int,
-    user_id: int,
+    room_id: UUID,
+    user_id: UUID,
     payload: MemberRoleUpdateRequest,
     db: AsyncSession = Depends(get_db),
     actor_member: RoomMember = Depends(require_room_admin),
@@ -155,8 +156,8 @@ async def update_member_role(
     dependencies=[Depends(enforce_rate_limit)],
 )
 async def kick_member(
-    room_id: int,
-    user_id: int,
+    room_id: UUID,
+    user_id: UUID,
     db: AsyncSession = Depends(get_db),
     actor_member: RoomMember = Depends(require_room_admin),
 ) -> Response:

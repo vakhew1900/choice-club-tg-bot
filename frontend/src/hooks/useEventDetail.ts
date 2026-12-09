@@ -3,7 +3,7 @@ import * as clubApi from '../api/clubApi';
 import type { ApiSchemas, EventDetailResponse, MeResponse } from '../api/client';
 import type { EventStatus, SelectionMode } from '../constants/domain';
 
-export function useEventDetail(eventId: number) {
+export function useEventDetail(eventId: string) {
   const [me, setMe] = useState<MeResponse | null>(null);
   const [event, setEvent] = useState<EventDetailResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -51,7 +51,7 @@ export function useEventDetail(eventId: number) {
   );
 
   const deleteProposal = useCallback(
-    async (proposalId: number) => {
+    async (proposalId: string) => {
       await clubApi.deleteProposal(eventId, proposalId);
       await reload();
     },
@@ -67,7 +67,7 @@ export function useEventDetail(eventId: number) {
   );
 
   const vote = useCallback(
-    async (proposalId: number) => {
+    async (proposalId: string) => {
       const updated = await clubApi.castVote(eventId, proposalId);
       setEvent(updated);
     },
@@ -75,7 +75,7 @@ export function useEventDetail(eventId: number) {
   );
 
   const submitPikuco = useCallback(
-    async (winnerProposalId: number, scores: Record<string, number>) => {
+    async (winnerProposalId: string, scores: Record<string, number>) => {
       const updated = await clubApi.submitPikuco(eventId, winnerProposalId, scores);
       setEvent(updated);
     },
@@ -83,7 +83,7 @@ export function useEventDetail(eventId: number) {
   );
 
   const decide = useCallback(
-    async (payload: { winnerProposalId?: number; directWinnerTitle?: string }) => {
+    async (payload: { winnerProposalId?: string; directWinnerTitle?: string }) => {
       const updated = await clubApi.decideEvent(eventId, payload);
       setEvent(updated);
     },

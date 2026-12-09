@@ -1,4 +1,5 @@
 from datetime import datetime
+from uuid import UUID
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -6,7 +7,7 @@ from app.constants import NotificationKind
 from app.models import ScheduledNotification
 
 
-async def cancel_unsent_reminders(db: AsyncSession, event_id: int, cancelled_at: datetime) -> None:
+async def cancel_unsent_reminders(db: AsyncSession, event_id: UUID, cancelled_at: datetime) -> None:
     await db.execute(
         update(ScheduledNotification)
         .where(

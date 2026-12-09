@@ -11,7 +11,7 @@
 - **Frontend:** строгие слои `pages / components -> hooks -> api -> transport`. Компоненты не вызывают `fetch` напрямую. Чистая логика в `src/lib/` не импортирует React.
 - **TypeScript:** запрещены `any` и TS `enum`; используй `as const` объекты с выводом union-типов и сгенерированные OpenAPI-типы (`src/api/schema.d.ts`).
 - **UI и иконки:** переиспользуемые примитивы в `src/components/ui/`, SVG-иконки в `src/components/icons/` (с `size?: 'sm' | 'md' | 'lg'`), без голых текстовых символов (`×`, `+`, `→`) в кнопках-действиях и без инлайн-`<svg>` в обычных компонентах.
-- **БД:** только переносимые типы SQLAlchemy 2 (`Integer`, `BigInteger`, `String`, `Text`, `DateTime`, `JSON`), подключение только через `DATABASE_URL` в `.env`.
+- **БД:** только переносимые типы SQLAlchemy 2 (`Uuid`, `Integer`, `BigInteger`, `String`, `Text`, `DateTime`, `JSON`), подключение только через `DATABASE_URL` в `.env`. Первичные ключи таблиц — UUIDv7 через `app.ids.new_uuid`; для Telegram `callback_data`/deep-link использовать `app.ids.uuid_to_short` / `short_to_uuid` (22 символа base64url).
 
 ## Коммиты и ветки
 - Основная ветка: `main`.

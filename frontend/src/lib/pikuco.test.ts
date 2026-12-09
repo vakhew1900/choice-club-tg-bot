@@ -5,7 +5,7 @@ const deterministicRng = () => 0.5;
 
 function makeOptions(count: number): BracketOption[] {
   return Array.from({ length: count }, (_, idx) => ({
-    id: idx + 1,
+    id: `option-${idx + 1}`,
     title: `Option ${idx + 1}`,
   }));
 }
@@ -47,7 +47,7 @@ describe('pikuco bracket engine', () => {
   it('handles 5 options with odd-count byes without dropping or duplicating any option', () => {
     const options = makeOptions(5);
     let state = createBracket(options, deterministicRng);
-    const seenIds = new Set<number>();
+    const seenIds = new Set<string>();
     let matchesPlayed = 0;
 
     while (!state.winner) {

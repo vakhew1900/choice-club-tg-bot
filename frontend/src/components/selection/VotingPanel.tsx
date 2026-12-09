@@ -9,13 +9,13 @@ import { Text, TextVariant } from '../ui/Text';
 interface VotingPanelProps {
   event: EventDetailResponse;
   isAdmin: boolean;
-  onVote: (proposalId: number) => Promise<void>;
-  onDecide: (winnerProposalId: number) => Promise<void>;
+  onVote: (proposalId: string) => Promise<void>;
+  onDecide: (winnerProposalId: string) => Promise<void>;
 }
 
 export function VotingPanel({ event, isAdmin, onVote, onDecide }: VotingPanelProps) {
-  const [busyId, setBusyId] = useState<number | null>(null);
-  const [selectedWinnerId, setSelectedWinnerId] = useState<number | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [selectedWinnerId, setSelectedWinnerId] = useState<string | null>(null);
   const [deciding, setDeciding] = useState(false);
 
   const totalVotes = useMemo(
@@ -31,7 +31,7 @@ export function VotingPanel({ event, isAdmin, onVote, onDecide }: VotingPanelPro
 
   const effectiveWinnerId = selectedWinnerId ?? leaderId;
 
-  const handleVote = async (proposalId: number) => {
+  const handleVote = async (proposalId: string) => {
     setBusyId(proposalId);
     try {
       await onVote(proposalId);
@@ -118,7 +118,7 @@ export function VotingPanel({ event, isAdmin, onVote, onDecide }: VotingPanelPro
           <div className="flex flex-wrap gap-2">
             <select
               value={effectiveWinnerId ?? ''}
-              onChange={(e) => setSelectedWinnerId(Number(e.target.value))}
+              onChange={(e) => setSelectedWinnerId(e.target.value)}
               className="flex-1 min-w-0 rounded-xl border border-[var(--app-border)] bg-[var(--app-bg)] px-3 py-2 text-sm"
             >
               {event.proposals.map((p) => (

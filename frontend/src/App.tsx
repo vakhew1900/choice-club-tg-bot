@@ -8,9 +8,9 @@ import { RoomsPage } from './pages/RoomsPage';
 
 type Route =
   | { view: 'rooms' }
-  | { view: 'room'; roomId: number }
-  | { view: 'settings'; roomId: number }
-  | { view: 'event'; roomId: number; eventId: number };
+  | { view: 'room'; roomId: string }
+  | { view: 'settings'; roomId: string }
+  | { view: 'event'; roomId: string; eventId: string };
 
 export function App() {
   const [route, setRoute] = useState<Route>({ view: 'rooms' });

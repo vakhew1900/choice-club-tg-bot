@@ -10,7 +10,7 @@ import { Text, TextVariant } from '../ui/Text';
 interface WheelOfFortuneProps {
   event: EventDetailResponse;
   isAdmin: boolean;
-  onDecide: (winnerProposalId: number) => Promise<void>;
+  onDecide: (winnerProposalId: string) => Promise<void>;
 }
 
 const SECTOR_COLORS = [
@@ -109,7 +109,7 @@ export function WheelOfFortune({ event, isAdmin, onDecide }: WheelOfFortuneProps
   const [subMode, setSubMode] = useState<WheelSubMode>(WheelSubMode.PICK);
   const [rotation, setRotation] = useState(0);
   const [spinning, setSpinning] = useState(false);
-  const [eliminatedIds, setEliminatedIds] = useState<number[]>([]);
+  const [eliminatedIds, setEliminatedIds] = useState<string[]>([]);
   const [pickedProposal, setPickedProposal] = useState<ProposalResponse | null>(null);
   const [deciding, setDeciding] = useState(false);
 

@@ -1,11 +1,12 @@
 from datetime import datetime
+from uuid import UUID
 from pydantic import BaseModel, Field, field_validator
 
 from app.constants import MAX_ROOM_NAME_LEN, RoomRole
 
 
 class MeResponse(BaseModel):
-    id: int
+    id: UUID
     telegram_id: int
     username: str | None
     first_name: str
@@ -41,7 +42,7 @@ class MemberRoleUpdateRequest(BaseModel):
 
 
 class RoomMemberResponse(BaseModel):
-    user_id: int
+    user_id: UUID
     telegram_id: int
     username: str | None
     first_name: str
@@ -51,7 +52,7 @@ class RoomMemberResponse(BaseModel):
 
 
 class RoomSummaryResponse(BaseModel):
-    id: int
+    id: UUID
     name: str
     my_role: RoomRole
     member_count: int
@@ -68,7 +69,7 @@ class RoomsListResponse(BaseModel):
 
 
 class RoomDetailResponse(BaseModel):
-    id: int
+    id: UUID
     name: str
     my_role: RoomRole
     invite_token: str | None

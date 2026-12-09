@@ -17,7 +17,7 @@ import { useRoomDetail } from '../hooks/useRoomDetail';
 import { copyToClipboard } from '../lib/telegram';
 
 interface RoomSettingsPageProps {
-  roomId: number;
+  roomId: string;
   onBack: () => void;
   onRoomExited: () => void;
 }
@@ -91,7 +91,7 @@ export function RoomSettingsPage({ roomId, onBack, onRoomExited }: RoomSettingsP
     }
   };
 
-  const handleRoleToggle = async (userId: number, currentRole: RoomRole) => {
+  const handleRoleToggle = async (userId: string, currentRole: RoomRole) => {
     setActionError(null);
     try {
       const nextRole = currentRole === RoomRole.ADMIN ? RoomRole.MEMBER : RoomRole.ADMIN;
@@ -101,7 +101,7 @@ export function RoomSettingsPage({ roomId, onBack, onRoomExited }: RoomSettingsP
     }
   };
 
-  const handleKick = async (userId: number) => {
+  const handleKick = async (userId: string) => {
     setActionError(null);
     try {
       await kickMember(userId);

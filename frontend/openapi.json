@@ -448,7 +448,8 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer",
+              "type": "string",
+              "format": "uuid",
               "title": "Room Id"
             }
           },
@@ -552,7 +553,8 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer",
+              "type": "string",
+              "format": "uuid",
               "title": "Room Id"
             }
           },
@@ -666,7 +668,8 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer",
+              "type": "string",
+              "format": "uuid",
               "title": "Room Id"
             }
           },
@@ -765,7 +768,8 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer",
+              "type": "string",
+              "format": "uuid",
               "title": "Room Id"
             }
           },
@@ -871,7 +875,8 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer",
+              "type": "string",
+              "format": "uuid",
               "title": "Room Id"
             }
           },
@@ -970,7 +975,8 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer",
+              "type": "string",
+              "format": "uuid",
               "title": "Room Id"
             }
           },
@@ -979,7 +985,8 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer",
+              "type": "string",
+              "format": "uuid",
               "title": "User Id"
             }
           },
@@ -1095,7 +1102,8 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer",
+              "type": "string",
+              "format": "uuid",
               "title": "Room Id"
             }
           },
@@ -1104,7 +1112,8 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer",
+              "type": "string",
+              "format": "uuid",
               "title": "User Id"
             }
           },
@@ -1203,7 +1212,8 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer",
+              "type": "string",
+              "format": "uuid",
               "title": "Room Id"
             }
           },
@@ -1311,7 +1321,8 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer",
+              "type": "string",
+              "format": "uuid",
               "title": "Room Id"
             }
           },
@@ -1427,7 +1438,8 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer",
+              "type": "string",
+              "format": "uuid",
               "title": "Event Id"
             }
           },
@@ -1531,7 +1543,8 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer",
+              "type": "string",
+              "format": "uuid",
               "title": "Event Id"
             }
           },
@@ -1645,7 +1658,8 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer",
+              "type": "string",
+              "format": "uuid",
               "title": "Event Id"
             }
           },
@@ -1744,7 +1758,8 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer",
+              "type": "string",
+              "format": "uuid",
               "title": "Event Id"
             }
           },
@@ -1860,7 +1875,8 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer",
+              "type": "string",
+              "format": "uuid",
               "title": "Event Id"
             }
           },
@@ -1869,7 +1885,8 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer",
+              "type": "string",
+              "format": "uuid",
               "title": "Proposal Id"
             }
           },
@@ -1968,7 +1985,8 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer",
+              "type": "string",
+              "format": "uuid",
               "title": "Event Id"
             }
           },
@@ -2084,7 +2102,8 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer",
+              "type": "string",
+              "format": "uuid",
               "title": "Event Id"
             }
           },
@@ -2200,7 +2219,8 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer",
+              "type": "string",
+              "format": "uuid",
               "title": "Event Id"
             }
           },
@@ -2316,7 +2336,8 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer",
+              "type": "string",
+              "format": "uuid",
               "title": "Event Id"
             }
           },
@@ -2427,7 +2448,8 @@
           "winner_proposal_id": {
             "anyOf": [
               {
-                "type": "integer"
+                "type": "string",
+                "format": "uuid"
               },
               {
                 "type": "null"
@@ -2526,11 +2548,13 @@
       "EventDetailResponse": {
         "properties": {
           "id": {
-            "type": "integer",
+            "type": "string",
+            "format": "uuid",
             "title": "Id"
           },
           "room_id": {
-            "type": "integer",
+            "type": "string",
+            "format": "uuid",
             "title": "Room Id"
           },
           "my_role": {
@@ -2591,7 +2615,8 @@
           "winner_proposal_id": {
             "anyOf": [
               {
-                "type": "integer"
+                "type": "string",
+                "format": "uuid"
               },
               {
                 "type": "null"
@@ -2632,7 +2657,8 @@
           "my_vote_proposal_id": {
             "anyOf": [
               {
-                "type": "integer"
+                "type": "string",
+                "format": "uuid"
               },
               {
                 "type": "null"
@@ -2710,11 +2736,13 @@
       "EventSummaryResponse": {
         "properties": {
           "id": {
-            "type": "integer",
+            "type": "string",
+            "format": "uuid",
             "title": "Id"
           },
           "room_id": {
-            "type": "integer",
+            "type": "string",
+            "format": "uuid",
             "title": "Room Id"
           },
           "title": {
@@ -2768,7 +2796,8 @@
           "winner_proposal_id": {
             "anyOf": [
               {
-                "type": "integer"
+                "type": "string",
+                "format": "uuid"
               },
               {
                 "type": "null"
@@ -2921,7 +2950,8 @@
       "MeResponse": {
         "properties": {
           "id": {
-            "type": "integer",
+            "type": "string",
+            "format": "uuid",
             "title": "Id"
           },
           "telegram_id": {
@@ -2980,7 +3010,8 @@
       "ParticipantStatusResponse": {
         "properties": {
           "user_id": {
-            "type": "integer",
+            "type": "string",
+            "format": "uuid",
             "title": "User Id"
           },
           "telegram_id": {
@@ -3041,7 +3072,8 @@
       "PikucoLeaderboardEntry": {
         "properties": {
           "proposal_id": {
-            "type": "integer",
+            "type": "string",
+            "format": "uuid",
             "title": "Proposal Id"
           },
           "title": {
@@ -3069,12 +3101,16 @@
       "PikucoSubmitRequest": {
         "properties": {
           "winner_proposal_id": {
-            "type": "integer",
+            "type": "string",
+            "format": "uuid",
             "title": "Winner Proposal Id"
           },
           "scores": {
             "additionalProperties": {
               "type": "integer"
+            },
+            "propertyNames": {
+              "format": "uuid"
             },
             "type": "object",
             "minProperties": 1,
@@ -3118,15 +3154,18 @@
       "ProposalResponse": {
         "properties": {
           "id": {
-            "type": "integer",
+            "type": "string",
+            "format": "uuid",
             "title": "Id"
           },
           "event_id": {
-            "type": "integer",
+            "type": "string",
+            "format": "uuid",
             "title": "Event Id"
           },
           "author_id": {
-            "type": "integer",
+            "type": "string",
+            "format": "uuid",
             "title": "Author Id"
           },
           "author_name": {
@@ -3189,7 +3228,8 @@
       "RoomDetailResponse": {
         "properties": {
           "id": {
-            "type": "integer",
+            "type": "string",
+            "format": "uuid",
             "title": "Id"
           },
           "name": {
@@ -3257,7 +3297,8 @@
       "RoomMemberResponse": {
         "properties": {
           "user_id": {
-            "type": "integer",
+            "type": "string",
+            "format": "uuid",
             "title": "User Id"
           },
           "telegram_id": {
@@ -3322,7 +3363,8 @@
       "RoomSummaryResponse": {
         "properties": {
           "id": {
-            "type": "integer",
+            "type": "string",
+            "format": "uuid",
             "title": "Id"
           },
           "name": {
@@ -3460,7 +3502,8 @@
       "VoteRequest": {
         "properties": {
           "proposal_id": {
-            "type": "integer",
+            "type": "string",
+            "format": "uuid",
             "title": "Proposal Id"
           }
         },

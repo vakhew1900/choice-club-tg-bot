@@ -1,5 +1,6 @@
 from collections.abc import AsyncIterator
 from urllib.parse import unquote
+from uuid import UUID
 from fastapi import Depends, Header, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -82,12 +83,12 @@ def enforce_rate_limit(
     try:
         limiter.check(current_user.id)
     except AppError:
-        logger.warning("rate_limit_exceeded", user_id=current_user.id)
+        logger.warning("rate_limit_exceeded", user_id=str(current_user.id))
         raise
 
 
 async def require_room_member(
-    room_id: int,
+    room_id: UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> RoomMember:

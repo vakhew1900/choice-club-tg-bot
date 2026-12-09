@@ -1,3 +1,4 @@
+from uuid import UUID
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select
 
@@ -127,8 +128,8 @@ async def test_kick_member_preserves_historical_proposals_and_votes(
     # Seed historical event, proposal and vote authored by Bob
     async with app.state.session_maker() as session:
         event = Event(
-            room_id=room_id,
-            created_by=alice_id,
+            room_id=UUID(room_id),
+            created_by=UUID(alice_id),
             title="Past Meeting",
             status=EventStatus.DECIDED,
             max_proposals_per_user=2,
@@ -136,11 +137,11 @@ async def test_kick_member_preserves_historical_proposals_and_votes(
         )
         session.add(event)
         await session.flush()
-        proposal = Proposal(event_id=event.id, author_id=bob_id, title="Dune")
+        proposal = Proposal(event_id=event.id, author_id=UUID(bob_id), title="Dune")
         session.add(proposal)
         await session.flush()
         event.winner_proposal_id = proposal.id
-        vote = Vote(event_id=event.id, user_id=bob_id, proposal_id=proposal.id)
+        vote = Vote(event_id=event.id, user_id=UUID(bob_id), proposal_id=proposal.id)
         session.add(vote)
         await session.commit()
         proposal_id = proposal.id

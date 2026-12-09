@@ -1,3 +1,4 @@
+import json
 import logging
 import sys
 import structlog
@@ -17,7 +18,9 @@ def configure_logging(env: str) -> None:
     ]
 
     if env == AppEnv.PROD:
-        renderer: structlog.types.Processor = structlog.processors.JSONRenderer()
+        renderer: structlog.types.Processor = structlog.processors.JSONRenderer(
+            serializer=lambda obj, **kwargs: json.dumps(obj, default=str, **kwargs)
+        )
     else:
         renderer = structlog.dev.ConsoleRenderer()
 

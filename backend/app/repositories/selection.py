@@ -1,3 +1,4 @@
+from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -8,9 +9,9 @@ from app.models import PikucoResult, Vote
 async def upsert_vote(
     db: AsyncSession,
     *,
-    event_id: int,
-    user_id: int,
-    proposal_id: int,
+    event_id: UUID,
+    user_id: UUID,
+    proposal_id: UUID,
 ) -> Vote:
     result = await db.execute(
         select(Vote).where(Vote.event_id == event_id, Vote.user_id == user_id)
@@ -28,9 +29,9 @@ async def upsert_vote(
 async def upsert_pikuco_result(
     db: AsyncSession,
     *,
-    event_id: int,
-    user_id: int,
-    winner_proposal_id: int,
+    event_id: UUID,
+    user_id: UUID,
+    winner_proposal_id: UUID,
     scores_json: dict[str, int],
 ) -> PikucoResult:
     result = await db.execute(

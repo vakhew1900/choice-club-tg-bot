@@ -33,7 +33,7 @@ import { useEventDetail } from '../hooks/useEventDetail';
 import { formatLocalDateTime, getBrowserTimezone, toDateTimeLocalValue } from '../lib/telegram';
 
 interface EventPageProps {
-  eventId: number;
+  eventId: string;
   onBack: () => void;
   onDeleted: () => void;
 }
@@ -106,7 +106,7 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
     }
   };
 
-  const handleDeleteProposal = async (proposalId: number) => {
+  const handleDeleteProposal = async (proposalId: string) => {
     setActionError(null);
     try {
       await deleteProposal(proposalId);
@@ -181,7 +181,7 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
     }
   };
 
-  const handleVote = async (proposalId: number) => {
+  const handleVote = async (proposalId: string) => {
     setActionError(null);
     try {
       await vote(proposalId);
@@ -190,7 +190,7 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
     }
   };
 
-  const handlePikucoSubmit = async (winnerProposalId: number, scores: Record<string, number>) => {
+  const handlePikucoSubmit = async (winnerProposalId: string, scores: Record<string, number>) => {
     setActionError(null);
     try {
       await submitPikuco(winnerProposalId, scores);
@@ -199,7 +199,7 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
     }
   };
 
-  const handleDecideProposal = async (winnerProposalId: number) => {
+  const handleDecideProposal = async (winnerProposalId: string) => {
     setActionError(null);
     try {
       await decide({ winnerProposalId });
@@ -215,7 +215,7 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
       if (directTitle.trim()) {
         await decide({ directWinnerTitle: directTitle.trim() });
       } else if (selectedExistingWinnerId) {
-        await decide({ winnerProposalId: Number(selectedExistingWinnerId) });
+        await decide({ winnerProposalId: selectedExistingWinnerId });
       } else {
         return;
       }

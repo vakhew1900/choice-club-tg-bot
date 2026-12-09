@@ -1,6 +1,7 @@
 from collections import defaultdict, deque
 from collections.abc import Callable
 import time
+from uuid import UUID
 
 from app.constants import (
     DEFAULT_RATE_LIMIT_PER_MINUTE,
@@ -22,9 +23,9 @@ class SlidingWindowRateLimiter:
         self._max_requests = max_requests
         self._window_seconds = window_seconds
         self._clock = clock or time.monotonic
-        self._buckets: dict[int, deque[float]] = defaultdict(deque)
+        self._buckets: dict[UUID, deque[float]] = defaultdict(deque)
 
-    def check(self, user_id: int) -> None:
+    def check(self, user_id: UUID) -> None:
         now = self._clock()
         cutoff = now - self._window_seconds
         bucket = self._buckets[user_id]

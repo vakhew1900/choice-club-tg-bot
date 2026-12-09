@@ -1,4 +1,5 @@
 import secrets
+from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings
@@ -119,7 +120,7 @@ async def create_room(
 
 async def get_room_detail(
     db: AsyncSession,
-    room_id: int,
+    room_id: UUID,
     member: RoomMember,
     settings: Settings,
 ) -> RoomDetailResponse:
@@ -131,7 +132,7 @@ async def get_room_detail(
 
 async def update_room(
     db: AsyncSession,
-    room_id: int,
+    room_id: UUID,
     name: str,
     member: RoomMember,
     settings: Settings,
@@ -144,7 +145,7 @@ async def update_room(
     return await _build_room_detail(db, room, RoomRole(member.role), settings)
 
 
-async def delete_room(db: AsyncSession, room_id: int) -> None:
+async def delete_room(db: AsyncSession, room_id: UUID) -> None:
     room = await room_repo.get_room_by_id(db, room_id)
     if room is None:
         raise AppError(404, ErrorCode.NOT_FOUND, "Room not found.")
@@ -208,7 +209,7 @@ async def join_room_by_token_detail(
     return await _build_room_detail(db, room, role, settings)
 
 
-async def rotate_invite_token(db: AsyncSession, room_id: int) -> InviteTokenResponse:
+async def rotate_invite_token(db: AsyncSession, room_id: UUID) -> InviteTokenResponse:
     room = await room_repo.get_room_by_id(db, room_id)
     if room is None:
         raise AppError(404, ErrorCode.NOT_FOUND, "Room not found.")
@@ -218,7 +219,7 @@ async def rotate_invite_token(db: AsyncSession, room_id: int) -> InviteTokenResp
     return InviteTokenResponse(invite_token=room.invite_token)
 
 
-async def leave_room(db: AsyncSession, room_id: int, member: RoomMember) -> None:
+async def leave_room(db: AsyncSession, room_id: UUID, member: RoomMember) -> None:
     if member.role == RoomRole.ADMIN:
         admin_count = await room_repo.count_room_admins(db, room_id)
         if admin_count <= 1:
@@ -234,8 +235,8 @@ async def leave_room(db: AsyncSession, room_id: int, member: RoomMember) -> None
 
 async def update_member_role(
     db: AsyncSession,
-    room_id: int,
-    target_user_id: int,
+    room_id: UUID,
+    target_user_id: UUID,
     new_role: RoomRole,
     actor_member: RoomMember,
     settings: Settings,
@@ -264,8 +265,8 @@ async def update_member_role(
 
 async def kick_member(
     db: AsyncSession,
-    room_id: int,
-    target_user_id: int,
+    room_id: UUID,
+    target_user_id: UUID,
     actor_member: RoomMember,
 ) -> None:
     target = await room_repo.get_member(db, room_id, target_user_id)

@@ -1,15 +1,16 @@
+from uuid import UUID
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Event, PikucoResult, Proposal, User, Vote
 
 
-async def get_event_by_id(db: AsyncSession, event_id: int) -> Event | None:
+async def get_event_by_id(db: AsyncSession, event_id: UUID) -> Event | None:
     result = await db.execute(select(Event).where(Event.id == event_id))
     return result.scalar_one_or_none()
 
 
-async def list_room_events(db: AsyncSession, room_id: int) -> list[Event]:
+async def list_room_events(db: AsyncSession, room_id: UUID) -> list[Event]:
     result = await db.execute(
         select(Event)
         .where(Event.room_id == room_id)
@@ -18,14 +19,14 @@ async def list_room_events(db: AsyncSession, room_id: int) -> list[Event]:
     return list(result.scalars().all())
 
 
-async def count_proposals_by_event(db: AsyncSession, event_id: int) -> int:
+async def count_proposals_by_event(db: AsyncSession, event_id: UUID) -> int:
     result = await db.execute(
         select(func.count(Proposal.id)).where(Proposal.event_id == event_id)
     )
     return int(result.scalar_one())
 
 
-async def count_proposals_by_user(db: AsyncSession, event_id: int, author_id: int) -> int:
+async def count_proposals_by_user(db: AsyncSession, event_id: UUID, author_id: UUID) -> int:
     result = await db.execute(
         select(func.count(Proposal.id)).where(
             Proposal.event_id == event_id,
@@ -36,7 +37,7 @@ async def count_proposals_by_user(db: AsyncSession, event_id: int, author_id: in
 
 
 async def list_proposals_with_authors(
-    db: AsyncSession, event_id: int
+    db: AsyncSession, event_id: UUID
 ) -> list[tuple[Proposal, User]]:
     stmt = (
         select(Proposal, User)
@@ -48,7 +49,7 @@ async def list_proposals_with_authors(
     return [(row[0], row[1]) for row in rows]
 
 
-async def get_proposal_by_id(db: AsyncSession, event_id: int, proposal_id: int) -> Proposal | None:
+async def get_proposal_by_id(db: AsyncSession, event_id: UUID, proposal_id: UUID) -> Proposal | None:
     result = await db.execute(
         select(Proposal).where(
             Proposal.id == proposal_id,
@@ -58,14 +59,14 @@ async def get_proposal_by_id(db: AsyncSession, event_id: int, proposal_id: int) 
     return result.scalar_one_or_none()
 
 
-async def get_proposals_by_ids(db: AsyncSession, proposal_ids: list[int]) -> dict[int, Proposal]:
+async def get_proposals_by_ids(db: AsyncSession, proposal_ids: list[UUID]) -> dict[UUID, Proposal]:
     if not proposal_ids:
         return {}
     result = await db.execute(select(Proposal).where(Proposal.id.in_(proposal_ids)))
     return {p.id: p for p in result.scalars().all()}
 
 
-async def count_proposals_for_events(db: AsyncSession, event_ids: list[int]) -> dict[int, int]:
+async def count_proposals_for_events(db: AsyncSession, event_ids: list[UUID]) -> dict[UUID, int]:
     if not event_ids:
         return {}
     stmt = (
@@ -74,15 +75,15 @@ async def count_proposals_for_events(db: AsyncSession, event_ids: list[int]) -> 
         .group_by(Proposal.event_id)
     )
     rows = (await db.execute(stmt)).all()
-    return {int(row[0]): int(row[1]) for row in rows}
+    return {row[0]: int(row[1]) for row in rows}
 
 
-async def list_votes(db: AsyncSession, event_id: int) -> list[Vote]:
+async def list_votes(db: AsyncSession, event_id: UUID) -> list[Vote]:
     result = await db.execute(select(Vote).where(Vote.event_id == event_id))
     return list(result.scalars().all())
 
 
-async def list_pikuco_results(db: AsyncSession, event_id: int) -> list[PikucoResult]:
+async def list_pikuco_results(db: AsyncSession, event_id: UUID) -> list[PikucoResult]:
     result = await db.execute(select(PikucoResult).where(PikucoResult.event_id == event_id))
     return list(result.scalars().all())
 
@@ -113,7 +114,7 @@ async def delete_event(db: AsyncSession, event: Event) -> None:
     await db.flush()
 
 
-async def clear_event_votes_and_pikuco(db: AsyncSession, event_id: int) -> None:
+async def clear_event_votes_and_pikuco(db: AsyncSession, event_id: UUID) -> None:
     await db.execute(delete(Vote).where(Vote.event_id == event_id))
     await db.execute(delete(PikucoResult).where(PikucoResult.event_id == event_id))
     await db.flush()

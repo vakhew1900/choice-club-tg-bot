@@ -25,10 +25,10 @@ import { useRoomDetail } from '../hooks/useRoomDetail';
 import { copyToClipboard, formatLocalDateTime, getBrowserTimezone } from '../lib/telegram';
 
 interface RoomPageProps {
-  roomId: number;
+  roomId: string;
   onBack: () => void;
   onOpenSettings: () => void;
-  onOpenEvent: (eventId: number) => void;
+  onOpenEvent: (eventId: string) => void;
 }
 
 export function RoomPage({ roomId, onBack, onOpenSettings, onOpenEvent }: RoomPageProps) {

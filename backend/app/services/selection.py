@@ -1,3 +1,4 @@
+from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.constants import (
@@ -38,7 +39,7 @@ logger = get_logger(__name__)
 
 async def change_selection_mode(
     db: AsyncSession,
-    event_id: int,
+    event_id: UUID,
     payload: EventModeRequest,
     user: User,
 ) -> EventDetailResponse:
@@ -86,7 +87,7 @@ async def change_selection_mode(
 
 async def cast_vote(
     db: AsyncSession,
-    event_id: int,
+    event_id: UUID,
     payload: VoteRequest,
     user: User,
 ) -> EventDetailResponse:
@@ -113,7 +114,7 @@ async def cast_vote(
 
 async def submit_pikuco(
     db: AsyncSession,
-    event_id: int,
+    event_id: UUID,
     payload: PikucoSubmitRequest,
     user: User,
 ) -> EventDetailResponse:
@@ -160,7 +161,7 @@ async def submit_pikuco(
 
 async def decide_event(
     db: AsyncSession,
-    event_id: int,
+    event_id: UUID,
     payload: DecideEventRequest,
     user: User,
 ) -> EventDetailResponse:

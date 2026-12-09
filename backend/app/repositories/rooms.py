@@ -1,3 +1,4 @@
+from uuid import UUID
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -5,7 +6,7 @@ from app.constants import RoomRole
 from app.models import Event, Room, RoomMember, User
 
 
-async def get_member(db: AsyncSession, room_id: int, user_id: int) -> RoomMember | None:
+async def get_member(db: AsyncSession, room_id: UUID, user_id: UUID) -> RoomMember | None:
     result = await db.execute(
         select(RoomMember).where(
             RoomMember.room_id == room_id,
@@ -15,7 +16,7 @@ async def get_member(db: AsyncSession, room_id: int, user_id: int) -> RoomMember
     return result.scalar_one_or_none()
 
 
-async def get_room_by_id(db: AsyncSession, room_id: int) -> Room | None:
+async def get_room_by_id(db: AsyncSession, room_id: UUID) -> Room | None:
     result = await db.execute(select(Room).where(Room.id == room_id))
     return result.scalar_one_or_none()
 
@@ -25,7 +26,7 @@ async def get_room_by_invite_token(db: AsyncSession, invite_token: str) -> Room 
     return result.scalar_one_or_none()
 
 
-async def count_user_admin_rooms(db: AsyncSession, user_id: int) -> int:
+async def count_user_admin_rooms(db: AsyncSession, user_id: UUID) -> int:
     result = await db.execute(
         select(func.count(RoomMember.id)).where(
             RoomMember.user_id == user_id,
@@ -35,21 +36,21 @@ async def count_user_admin_rooms(db: AsyncSession, user_id: int) -> int:
     return int(result.scalar_one())
 
 
-async def count_user_member_rooms(db: AsyncSession, user_id: int) -> int:
+async def count_user_member_rooms(db: AsyncSession, user_id: UUID) -> int:
     result = await db.execute(
         select(func.count(RoomMember.id)).where(RoomMember.user_id == user_id)
     )
     return int(result.scalar_one())
 
 
-async def count_room_members(db: AsyncSession, room_id: int) -> int:
+async def count_room_members(db: AsyncSession, room_id: UUID) -> int:
     result = await db.execute(
         select(func.count(RoomMember.id)).where(RoomMember.room_id == room_id)
     )
     return int(result.scalar_one())
 
 
-async def count_room_admins(db: AsyncSession, room_id: int) -> int:
+async def count_room_admins(db: AsyncSession, room_id: UUID) -> int:
     result = await db.execute(
         select(func.count(RoomMember.id)).where(
             RoomMember.room_id == room_id,
@@ -59,7 +60,7 @@ async def count_room_admins(db: AsyncSession, room_id: int) -> int:
     return int(result.scalar_one())
 
 
-async def count_room_events(db: AsyncSession, room_id: int) -> int:
+async def count_room_events(db: AsyncSession, room_id: UUID) -> int:
     result = await db.execute(
         select(func.count(Event.id)).where(Event.room_id == room_id)
     )
@@ -67,7 +68,7 @@ async def count_room_events(db: AsyncSession, room_id: int) -> int:
 
 
 async def list_user_rooms_with_stats(
-    db: AsyncSession, user_id: int
+    db: AsyncSession, user_id: UUID
 ) -> list[tuple[Room, str, int, int]]:
     member_count_sq = (
         select(RoomMember.room_id, func.count(RoomMember.id).label("member_count"))
@@ -97,7 +98,7 @@ async def list_user_rooms_with_stats(
 
 
 async def list_room_members_with_users(
-    db: AsyncSession, room_id: int
+    db: AsyncSession, room_id: UUID
 ) -> list[tuple[RoomMember, User]]:
     stmt = (
         select(RoomMember, User)
@@ -114,7 +115,7 @@ async def create_room_with_admin(
     *,
     name: str,
     invite_token: str,
-    creator_id: int,
+    creator_id: UUID,
 ) -> tuple[Room, RoomMember]:
     room = Room(name=name, invite_token=invite_token, created_by=creator_id)
     db.add(room)
@@ -128,8 +129,8 @@ async def create_room_with_admin(
 async def add_member(
     db: AsyncSession,
     *,
-    room_id: int,
-    user_id: int,
+    room_id: UUID,
+    user_id: UUID,
     role: str = RoomRole.MEMBER,
 ) -> RoomMember:
     member = RoomMember(room_id=room_id, user_id=user_id, role=role)

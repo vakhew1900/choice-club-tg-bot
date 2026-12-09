@@ -1,3 +1,4 @@
+from uuid import UUID
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.constants import EventStatus, MAX_PROPOSAL_TITLE_LEN, SelectionMode
@@ -19,16 +20,16 @@ class EventModeRequest(BaseModel):
 
 
 class VoteRequest(BaseModel):
-    proposal_id: int
+    proposal_id: UUID
 
 
 class PikucoSubmitRequest(BaseModel):
-    winner_proposal_id: int
-    scores: dict[int, int] = Field(min_length=1)
+    winner_proposal_id: UUID
+    scores: dict[UUID, int] = Field(min_length=1)
 
     @field_validator("scores")
     @classmethod
-    def validate_non_negative_scores(cls, value: dict[int, int]) -> dict[int, int]:
+    def validate_non_negative_scores(cls, value: dict[UUID, int]) -> dict[UUID, int]:
         for proposal_id, wins in value.items():
             if wins < 0:
                 raise ValueError(f"Score for proposal {proposal_id} cannot be negative.")
@@ -36,7 +37,7 @@ class PikucoSubmitRequest(BaseModel):
 
 
 class DecideEventRequest(BaseModel):
-    winner_proposal_id: int | None = None
+    winner_proposal_id: UUID | None = None
     direct_winner_title: str | None = Field(default=None, max_length=MAX_PROPOSAL_TITLE_LEN)
 
     @field_validator("direct_winner_title")

@@ -1,5 +1,5 @@
 export interface BracketOption {
-  readonly id: number;
+  readonly id: string;
   readonly title: string;
   readonly comment?: string | null;
   readonly authorName?: string;
@@ -89,7 +89,7 @@ export function getCurrentMatch(
 
 export function pickMatchWinner(
   state: BracketState,
-  winnerId: number,
+  winnerId: string,
   rng: () => number = Math.random,
 ): BracketState {
   const match = getCurrentMatch(state);

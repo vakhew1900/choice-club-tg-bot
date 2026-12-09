@@ -15,7 +15,7 @@ import { FieldLimit, RoomRole } from '../constants/domain';
 import { useRooms } from '../hooks/useRooms';
 
 interface RoomsPageProps {
-  onOpenRoom: (roomId: number) => void;
+  onOpenRoom: (roomId: string) => void;
 }
 
 export function RoomsPage({ onOpenRoom }: RoomsPageProps) {

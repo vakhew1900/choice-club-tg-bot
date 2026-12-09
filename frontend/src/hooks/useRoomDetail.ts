@@ -9,7 +9,7 @@ import type {
 } from '../api/client';
 import type { RoomRole } from '../constants/domain';
 
-export function useRoomDetail(roomId: number) {
+export function useRoomDetail(roomId: string) {
   const [me, setMe] = useState<MeResponse | null>(null);
   const [room, setRoom] = useState<RoomDetailResponse | null>(null);
   const [events, setEvents] = useState<EventSummaryResponse[]>([]);
@@ -63,7 +63,7 @@ export function useRoomDetail(roomId: number) {
   }, [roomId]);
 
   const updateRole = useCallback(
-    async (userId: number, role: RoomRole) => {
+    async (userId: string, role: RoomRole) => {
       const updated = await clubApi.updateMemberRole(roomId, userId, role);
       setRoom(updated);
     },
@@ -71,7 +71,7 @@ export function useRoomDetail(roomId: number) {
   );
 
   const kickMember = useCallback(
-    async (userId: number) => {
+    async (userId: string) => {
       await clubApi.kickMember(roomId, userId);
       await reload();
     },

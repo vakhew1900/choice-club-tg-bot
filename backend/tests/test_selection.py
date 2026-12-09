@@ -1,13 +1,15 @@
+from uuid import UUID
 from httpx import AsyncClient
 
 from app.constants import ErrorCode, EventStatus, SelectionMode
+from app.ids import new_uuid
 from tests.conftest import dev_headers
 
 
 async def _setup_event_with_proposals(
     client: AsyncClient,
     titles: list[str],
-) -> tuple[int, list[int], dict[str, str], dict[str, str]]:
+) -> tuple[str, list[str], dict[str, str], dict[str, str]]:
     alice = dev_headers(401, "Alice", "alice")
     bob = dev_headers(402, "Bob", "bob")
 
@@ -112,7 +114,7 @@ async def test_pikuco_submission_tampering_overwrite_and_tiebreaker(
     # Foreign proposal ID rejected with 400
     tampered = await client.post(
         f"/api/events/{event_id}/pikuco",
-        json={"winner_proposal_id": p1, "scores": {str(p1): 2, "999999": 1}},
+        json={"winner_proposal_id": p1, "scores": {str(p1): 2, str(new_uuid()): 1}},
         headers=alice,
     )
     assert tampered.status_code == 400
@@ -263,7 +265,7 @@ async def test_admin_can_change_winner_or_reopen_decided_event_with_notification
             (
                 await session.execute(
                     select(ScheduledNotification)
-                    .where(ScheduledNotification.event_id == event_id)
+                    .where(ScheduledNotification.event_id == UUID(event_id))
                     .order_by(ScheduledNotification.id.asc())
                 )
             )
