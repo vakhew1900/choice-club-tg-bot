@@ -21,9 +21,11 @@ from app.schemas.rooms import MeResponse
 
 
 def _find_frontend_dist() -> Path | None:
+    resolved = Path(__file__).resolve()
     candidates = [
-        Path(__file__).resolve().parents[2] / "frontend" / "dist",
-        Path(__file__).resolve().parents[1] / "static",
+        resolved.parents[2] / "frontend" / "dist",
+        resolved.parent / "static",
+        resolved.parents[1] / "static",
     ]
     for candidate in candidates:
         if (candidate / "index.html").is_file():
