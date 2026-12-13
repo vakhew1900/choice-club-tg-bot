@@ -28,7 +28,23 @@ services:
       DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://club:club@postgres:5432/club}
       PORT: ${PORT:-8000}
     ports:
-      - "${PORT:-8000}:8000"
+      - "127.0.0.1:${PORT:-8000}:8000"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    command: caddy reverse-proxy --from ${DOMAIN:-:80} --to app:8000
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
 
 volumes:
   pgdata:
+  caddy_data:
+  caddy_config:

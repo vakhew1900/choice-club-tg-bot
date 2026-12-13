@@ -78,14 +78,12 @@ ngrok http 8000
 
 ## Деплой на VPS (Docker Compose)
 
-1. Скопируйте `.env.prod.example` в `.env` на сервере и заполните `BOT_TOKEN`, `WEBAPP_URL` и пароль PostgreSQL (`POSTGRES_PASSWORD` + `DATABASE_URL`).
-2. Запустите сервисы:
+1. Скопируйте `.env.prod.example` в `.env` на сервере и заполните `BOT_TOKEN`, `DOMAIN`, `WEBAPP_URL` и пароль PostgreSQL (`POSTGRES_PASSWORD` + `DATABASE_URL`).
+2. Запустите сервисы (включая встроенный Caddy для автоматического HTTPS):
    ```bash
    docker compose up -d --build
    ```
-3. Пример конфигурации Caddy для HTTPS:
-   ```caddyfile
-   club.example.com {
-       reverse_proxy localhost:8000
-   }
+3. Проверьте доступность:
+   ```bash
+   curl https://club.example.com/api/health
    ```
