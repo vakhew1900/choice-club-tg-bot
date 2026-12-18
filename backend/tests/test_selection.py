@@ -277,3 +277,63 @@ async def test_admin_can_change_winner_or_reopen_decided_event_with_notification
         NotificationKind.WINNER_CHANGED,
         NotificationKind.SELECTION_REOPENED,
     ]
+
+
+async def test_starting_and_switching_selection_queues_notification_once_per_change(
+    app_with_client: tuple[object, AsyncClient],
+) -> None:
+    from sqlalchemy import select
+    from app.constants import NotificationKind
+    from app.models import ScheduledNotification
+
+    app, client = app_with_client
+    event_id, _, alice, _ = await _setup_event_with_proposals(client, ["Dune", "Arrival"])
+
+    # Start voting -> queues SELECTION_STARTED(voting)
+    resp1 = await client.post(
+        f"/api/events/{event_id}/mode",
+        json={"status": EventStatus.SELECTING, "selection_mode": SelectionMode.VOTING},
+        headers=alice,
+    )
+    assert resp1.status_code == 200
+
+    # Repeating the same mode does NOT queue a duplicate notification
+    resp_dup = await client.post(
+        f"/api/events/{event_id}/mode",
+        json={"status": EventStatus.SELECTING, "selection_mode": SelectionMode.VOTING},
+        headers=alice,
+    )
+    assert resp_dup.status_code == 200
+
+    # Switching mode to pikuco -> queues SELECTION_STARTED(pikuco)
+    resp2 = await client.post(
+        f"/api/events/{event_id}/mode",
+        json={"status": EventStatus.SELECTING, "selection_mode": SelectionMode.PIKUCO},
+        headers=alice,
+    )
+    assert resp2.status_code == 200
+
+    # Returning to collecting -> does NOT queue SELECTION_STARTED
+    resp3 = await client.post(
+        f"/api/events/{event_id}/mode",
+        json={"status": EventStatus.COLLECTING, "selection_mode": None},
+        headers=alice,
+    )
+    assert resp3.status_code == 200
+
+    async with app.state.session_maker() as session:
+        rows = list(
+            (
+                await session.execute(
+                    select(ScheduledNotification)
+                    .where(ScheduledNotification.event_id == UUID(event_id))
+                    .order_by(ScheduledNotification.id.asc())
+                )
+            )
+            .scalars()
+            .all()
+        )
+    assert [(r.kind, r.payload_json) for r in rows] == [
+        (NotificationKind.SELECTION_STARTED, {"selection_mode": SelectionMode.VOTING}),
+        (NotificationKind.SELECTION_STARTED, {"selection_mode": SelectionMode.PIKUCO}),
+    ]

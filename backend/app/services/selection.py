@@ -73,6 +73,10 @@ async def change_selection_mode(
     if was_decided and payload.status == EventStatus.COLLECTING:
         event.winner_proposal_id = None
         await notification_service.enqueue_selection_reopened_notification(db, event)
+    elif mode_changed and payload.status == EventStatus.SELECTING and payload.selection_mode is not None:
+        await notification_service.enqueue_selection_started_notification(
+            db, event, payload.selection_mode
+        )
 
     await db.commit()
     logger.info(

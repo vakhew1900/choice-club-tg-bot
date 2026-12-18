@@ -2,12 +2,14 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.constants import EventStatus, NotificationKind, RoomRole
+from app.constants import EventStatus, NotificationKind, RoomRole, SelectionMode
 from app.models import Event, Room, RoomMember, ScheduledNotification, User
 from app.services.notifications import (
+    enqueue_selection_started_notification,
     enqueue_winner_notification,
     format_event_time,
     process_due_notifications,
+    render_notification_text,
     sync_event_time_notifications,
 )
 
@@ -154,3 +156,47 @@ def test_format_event_time_renders_iana_timezone() -> None:
     assert "18 дек" in formatted
     assert "19:00" in formatted
     assert "МСК" in formatted
+
+
+async def test_enqueue_and_deliver_selection_started_notification(
+    db_session: AsyncSession,
+) -> None:
+    now = datetime(2026, 12, 10, 12, 0, tzinfo=timezone.utc)
+    event, [alice, bob] = await _seed_room_and_event(db_session)
+
+    await enqueue_selection_started_notification(
+        db_session, event, SelectionMode.VOTING, now=now
+    )
+    await db_session.commit()
+
+    sender = RecordingSender()
+    processed = await process_due_notifications(db_session, sender, now=now + timedelta(seconds=1))
+    assert processed == 1
+    assert len(sender.sent) == 2
+    recipients = {tg_id for tg_id, _ in sender.sent}
+    assert recipients == {alice.telegram_id, bob.telegram_id}
+    assert all("голосование" in text.lower() and event.title in text for _, text in sender.sent)
+
+
+def test_render_selection_started_notification_all_modes() -> None:
+    voting_text = render_notification_text(
+        room_name="Клуб",
+        event_title="Фильм",
+        kind=NotificationKind.SELECTION_STARTED,
+        payload={"selection_mode": SelectionMode.VOTING},
+    )
+    pikuco_text = render_notification_text(
+        room_name="Клуб",
+        event_title="Фильм",
+        kind=NotificationKind.SELECTION_STARTED,
+        payload={"selection_mode": SelectionMode.PIKUCO},
+    )
+    wheel_text = render_notification_text(
+        room_name="Клуб",
+        event_title="Фильм",
+        kind=NotificationKind.SELECTION_STARTED,
+        payload={"selection_mode": SelectionMode.WHEEL},
+    )
+    assert "голосование" in voting_text.lower()
+    assert "pikuco" in pikuco_text.lower()
+    assert "колесо" in wheel_text.lower()

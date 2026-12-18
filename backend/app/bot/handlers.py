@@ -23,7 +23,7 @@ def _build_webapp_keyboard(webapp_url: str) -> InlineKeyboardMarkup | None:
         inline_keyboard=[
             [
                 InlineKeyboardButton(
-                    text="Открыть Mini App",
+                    text="Открыть",
                     web_app=WebAppInfo(url=webapp_url),
                 )
             ]
@@ -73,13 +73,13 @@ def build_bot_router(
                     return
 
                 await message.answer(
-                    f"Вы вступили в комнату «{room.name}»! Откройте Mini App, чтобы смотреть мероприятия и участвовать в выборе.",
+                    f"Вы в комнате «{room.name}».",
                     reply_markup=keyboard,
                 )
                 return
 
         await message.answer(
-            "Добро пожаловать в клуб! Откройте Mini App, чтобы создать комнату или посмотреть свои встречи.",
+            "Откройте приложение, чтобы создать комнату или посмотреть встречи.",
             reply_markup=keyboard,
         )
 

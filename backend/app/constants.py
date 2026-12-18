@@ -31,6 +31,7 @@ class NotificationKind(StrEnum):
     TIME_REMOVED = "time_removed"
     REMINDER_3D = "reminder_3d"
     REMINDER_1D = "reminder_1d"
+    SELECTION_STARTED = "selection_started"
     WINNER_DECIDED = "winner_decided"
     WINNER_CHANGED = "winner_changed"
     SELECTION_REOPENED = "selection_reopened"

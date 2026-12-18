@@ -9,6 +9,7 @@ from app.constants import (
     NotificationKind,
     REMINDER_1D_HOURS,
     REMINDER_3D_HOURS,
+    SelectionMode,
     utcnow,
 )
 from app.logging import get_logger
@@ -37,6 +38,12 @@ _RU_MONTHS: Final[dict[int, str]] = {
 _TZ_LABELS: Final[dict[str, str]] = {
     "Europe/Moscow": "МСК",
     "UTC": "UTC",
+}
+
+_SELECTION_START_TEMPLATES: Final[dict[SelectionMode, str]] = {
+    SelectionMode.VOTING: "🗳 [{room_name}] Началось голосование: «{event_title}»",
+    SelectionMode.PIKUCO: "⚔️ [{room_name}] Начался турнир Pikuco: «{event_title}»",
+    SelectionMode.WHEEL: "🎡 [{room_name}] Начался выбор (колесо фортуны): «{event_title}»",
 }
 
 
@@ -74,24 +81,36 @@ def render_notification_text(
     )
 
     if kind == NotificationKind.TIME_SET and formatted_time:
-        return f"📅 [{room_name}] Назначена дата мероприятия «{event_title}»: {formatted_time}"
+        return f"📅 [{room_name}] Дата «{event_title}»: {formatted_time}"
     if kind == NotificationKind.TIME_CHANGED and formatted_time:
-        return f"🕒 [{room_name}] Изменено время мероприятия «{event_title}»: {formatted_time}"
+        return f"🕒 [{room_name}] Новое время «{event_title}»: {formatted_time}"
     if kind == NotificationKind.TIME_REMOVED:
-        return f"🗓 [{room_name}] Дата мероприятия «{event_title}» отменена."
+        return f"🗓 [{room_name}] Дата «{event_title}» убрана"
     if kind == NotificationKind.REMINDER_3D and formatted_time:
-        return f"⏰ [{room_name}] Через 3 дня мероприятие «{event_title}» ({formatted_time})."
+        return f"⏰ [{room_name}] Через 3 дня «{event_title}» ({formatted_time})"
     if kind == NotificationKind.REMINDER_1D and formatted_time:
-        return f"🔔 [{room_name}] Завтра мероприятие «{event_title}» ({formatted_time})!"
+        return f"🔔 [{room_name}] Завтра «{event_title}» ({formatted_time})"
+    if kind == NotificationKind.SELECTION_STARTED:
+        raw_mode = payload.get("selection_mode")
+        try:
+            mode = SelectionMode(str(raw_mode))
+        except ValueError:
+            mode = None
+        if mode is not None and mode in _SELECTION_START_TEMPLATES:
+            return _SELECTION_START_TEMPLATES[mode].format(
+                room_name=room_name,
+                event_title=event_title,
+            )
+        return f"🗳 [{room_name}] Начался выбор: «{event_title}»"
     if kind == NotificationKind.WINNER_DECIDED:
         winner_title = str(payload.get("winner_title") or "")
-        return f"🏆 [{room_name}] Итог выбора для «{event_title}»: {winner_title}"
+        return f"🏆 [{room_name}] «{event_title}»: {winner_title}"
     if kind == NotificationKind.WINNER_CHANGED:
         winner_title = str(payload.get("winner_title") or "")
-        return f"🔄 [{room_name}] Итог выбора для «{event_title}» изменён: {winner_title}"
+        return f"🔄 [{room_name}] Новый итог «{event_title}»: {winner_title}"
     if kind == NotificationKind.SELECTION_REOPENED:
-        return f"↩️ [{room_name}] Итог выбора для «{event_title}» сброшен. Выбор открыт заново!"
-    return f"ℹ️ [{room_name}] Обновление по мероприятию «{event_title}»."
+        return f"↩️ [{room_name}] Выбор для «{event_title}» открыт заново"
+    return f"ℹ️ [{room_name}] Обновление: «{event_title}»"
 
 
 async def sync_event_time_notifications(
@@ -136,6 +155,24 @@ async def sync_event_time_notifications(
                         payload_json=payload,
                     ),
                 )
+
+
+async def enqueue_selection_started_notification(
+    db: AsyncSession,
+    event: Event,
+    selection_mode: SelectionMode,
+    now: datetime | None = None,
+) -> None:
+    current_time = ensure_utc(now) if now is not None else utcnow()
+    await notif_repo.create_notification(
+        db,
+        ScheduledNotification(
+            event_id=event.id,
+            kind=NotificationKind.SELECTION_STARTED,
+            run_at=current_time,
+            payload_json={"selection_mode": str(selection_mode)},
+        ),
+    )
 
 
 async def enqueue_winner_notification(
