@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import type { EventDetailResponse } from '../../api/client';
 import { RoomRole, TimeSelectionStatus } from '../../constants/domain';
 import {
+  formatCompactWindowChip,
   formatPeriodShort,
   formatReminderLabel,
   formatTimeRangeLabel,
@@ -12,6 +13,8 @@ import {
   BellIcon,
   CalendarIcon,
   CheckIcon,
+  ClockIcon,
+  CloseIcon,
   CrownIcon,
   PlusIcon,
   UsersIcon,
@@ -141,6 +144,18 @@ export function TimeTab({
   const openScheduleModal = (initialIso: string | null) => {
     setPresetAssignIso(initialIso);
     setRescheduleOpen(true);
+  };
+
+  const handleDeleteAvailability = async (availabilityId: string) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await onDeleteAvailability(availabilityId);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Не удалось удалить время');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -281,11 +296,42 @@ export function TimeTab({
                 </Button>
               )}
               <Button size={ButtonSize.SM} onClick={() => setAvailabilityOpen(true)}>
-                <PlusIcon size="sm" />
-                Добавить
+                {event.my_time_availabilities.length > 0 ? (
+                  <>
+                    <ClockIcon size="sm" />
+                    Изменить
+                  </>
+                ) : (
+                  <>
+                    <PlusIcon size="sm" />
+                    Добавить
+                  </>
+                )}
               </Button>
             </div>
           </div>
+
+          {event.my_time_availabilities.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {event.my_time_availabilities.map((item) => (
+                <span
+                  key={item.id}
+                  className="inline-flex items-center gap-1 rounded-full bg-[var(--app-accent)]/15 text-[var(--app-accent)] pl-2.5 pr-1.5 py-1 text-xs font-medium"
+                >
+                  <span>{formatCompactWindowChip(item.start_at, item.end_at)}</span>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    aria-label="Удалить интервал"
+                    onClick={() => handleDeleteAvailability(item.id)}
+                    className="p-0.5 rounded-full hover:bg-[var(--app-accent)]/20 cursor-pointer"
+                  >
+                    <CloseIcon size="sm" className="w-3.5 h-3.5" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
 
           {event.time_overlaps.length === 0 ? (
             <Text variant={TextVariant.MUTED}>Вариантов пока нет.</Text>
