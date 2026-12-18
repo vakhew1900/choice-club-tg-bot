@@ -17,12 +17,24 @@ const TONE_CLASSES: Record<BadgeTone, string> = {
 
 interface BadgeProps {
   tone?: BadgeTone;
+  iconOnly?: boolean;
+  label?: string;
   children: ReactNode;
 }
 
-export function Badge({ tone = BadgeTone.NEUTRAL, children }: BadgeProps) {
+export function Badge({
+  tone = BadgeTone.NEUTRAL,
+  iconOnly = false,
+  label,
+  children,
+}: BadgeProps) {
+  const paddingClass = iconOnly ? 'p-1' : 'px-2.5 py-0.5';
   return (
-    <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${TONE_CLASSES[tone]}`}>
+    <span
+      aria-label={label}
+      title={label}
+      className={`inline-flex items-center justify-center gap-1 ${paddingClass} rounded-full text-xs font-medium ${TONE_CLASSES[tone]}`}
+    >
       {children}
     </span>
   );

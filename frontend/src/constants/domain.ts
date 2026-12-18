@@ -62,7 +62,7 @@ export const DEV_PROFILES: readonly DevProfile[] = [
 export const EVENT_STATUS_LABELS: Record<EventStatus, string> = {
   [EventStatus.COLLECTING]: 'Сбор вариантов',
   [EventStatus.SELECTING]: 'Идёт выбор',
-  [EventStatus.DECIDED]: 'Победитель выбран',
+  [EventStatus.DECIDED]: 'Завершено',
 };
 
 export const SELECTION_MODE_LABELS: Record<SelectionMode, string> = {

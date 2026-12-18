@@ -108,13 +108,13 @@ export function RoomsPage({ onOpenRoom }: RoomsPageProps) {
 
       {loading && !data ? (
         <Card>
-          <Text variant={TextVariant.MUTED}>Загрузка комнат...</Text>
+          <Text variant={TextVariant.MUTED}>Загрузка...</Text>
         </Card>
       ) : data && data.rooms.length === 0 ? (
         <Card className="text-center py-8 space-y-3">
           <Text variant={TextVariant.SUBTITLE}>Пока нет комнат</Text>
           <Text variant={TextVariant.MUTED}>
-            Создайте свою комнату для книжного или киноклуба либо войдите по ссылке-приглашению.
+            Создайте комнату или войдите по приглашению.
           </Text>
           <Button
             onClick={() => {
@@ -148,7 +148,7 @@ export function RoomsPage({ onOpenRoom }: RoomsPageProps) {
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <CalendarIcon size="sm" />
-                      {room.event_count} мероприятий
+                      {room.event_count}
                     </span>
                   </div>
                 </div>
@@ -169,7 +169,7 @@ export function RoomsPage({ onOpenRoom }: RoomsPageProps) {
               maxLength={FieldLimit.ROOM_NAME}
               value={roomName}
               onChange={(e) => setRoomName(e.target.value)}
-              placeholder="Например, Книжный клуб по четвергам"
+              placeholder="Например, просмотр фильма"
               className="w-full rounded-xl border border-[var(--app-border)] bg-[var(--app-bg)] px-3 py-2 text-sm"
             />
             <Text variant={TextVariant.CAPTION}>
@@ -186,13 +186,13 @@ export function RoomsPage({ onOpenRoom }: RoomsPageProps) {
       <Modal open={joinOpen} title="Войти по приглашению" onClose={() => setJoinOpen(false)}>
         <form onSubmit={handleJoin} className="space-y-4">
           <div className="space-y-1">
-            <label className="block text-sm font-medium">Токен или ссылка-приглашение</label>
+            <label className="block text-sm font-medium">Ссылка или код</label>
             <input
               type="text"
               required
               value={inviteToken}
               onChange={(e) => setInviteToken(e.target.value)}
-              placeholder="Вставьте токен или ссылку t.me/...?start=room_..."
+              placeholder="Вставьте ссылку или код приглашения"
               className="w-full rounded-xl border border-[var(--app-border)] bg-[var(--app-bg)] px-3 py-2 text-sm"
             />
           </div>

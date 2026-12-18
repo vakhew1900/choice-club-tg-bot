@@ -87,7 +87,7 @@ export function VotingPanel({ event, isAdmin, onVote, onDecide }: VotingPanelPro
                       {proposal.comment}
                     </Text>
                   )}
-                  <Text variant={TextVariant.CAPTION}>Автор: {proposal.author_name}</Text>
+                  <Text variant={TextVariant.CAPTION}>{proposal.author_name}</Text>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
                   {isMyVote && (
@@ -114,7 +114,7 @@ export function VotingPanel({ event, isAdmin, onVote, onDecide }: VotingPanelPro
 
       {isAdmin && event.proposals.length > 0 && (
         <div className="pt-3 border-t border-[var(--app-border)] space-y-2">
-          <Text variant={TextVariant.CAPTION}>Зафиксировать победителя:</Text>
+          <Text variant={TextVariant.CAPTION}>Выбрать итог:</Text>
           <div className="flex flex-wrap gap-2">
             <select
               value={effectiveWinnerId ?? ''}
@@ -134,7 +134,7 @@ export function VotingPanel({ event, isAdmin, onVote, onDecide }: VotingPanelPro
               onClick={handleDecide}
             >
               <TrophyIcon size="sm" />
-              Зафиксировать
+              Выбрать
             </Button>
           </div>
         </div>

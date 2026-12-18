@@ -43,7 +43,7 @@ export function RoomSettingsPage({ roomId, onBack, onRoomExited }: RoomSettingsP
   if (loading && !room) {
     return (
       <Card>
-        <Text variant={TextVariant.MUTED}>Загрузка настроек...</Text>
+        <Text variant={TextVariant.MUTED}>Загрузка...</Text>
       </Card>
     );
   }
@@ -182,11 +182,11 @@ export function RoomSettingsPage({ roomId, onBack, onRoomExited }: RoomSettingsP
           <div className="flex flex-wrap gap-2">
             <Button variant={ButtonVariant.SECONDARY} size={ButtonSize.SM} onClick={handleCopy}>
               <CopyIcon size="sm" />
-              {copied ? 'Скопировано' : 'Скопировать токен'}
+              {copied ? 'Скопировано' : 'Скопировать'}
             </Button>
             <Button variant={ButtonVariant.SECONDARY} size={ButtonSize.SM} onClick={handleRotate}>
               <RefreshIcon size="sm" />
-              Перегенерировать
+              Обновить
             </Button>
           </div>
         </Card>

@@ -219,8 +219,7 @@ export function WheelOfFortune({ event, isAdmin, onDecide }: WheelOfFortuneProps
 
       {!isAdmin ? (
         <Text variant={TextVariant.MUTED}>
-          Колесо фортуны крутит администратор комнаты. После фиксации победителя всем придёт
-          уведомление в боте.
+          Колесо крутит админ. Результат придёт в бот.
         </Text>
       ) : (
         <>
@@ -271,11 +270,11 @@ export function WheelOfFortune({ event, isAdmin, onDecide }: WheelOfFortuneProps
 
           {candidateWinner && (
             <div className="rounded-xl border border-[var(--app-success)] bg-green-500/10 p-3 space-y-2">
-              <Text variant={TextVariant.CAPTION}>Выпавший победитель:</Text>
+              <Text variant={TextVariant.CAPTION}>Выпало:</Text>
               <Text variant={TextVariant.SUBTITLE}>{candidateWinner.title}</Text>
               <Button fullWidth disabled={deciding} onClick={handleFixWinner}>
                 <TrophyIcon size="sm" />
-                Зафиксировать победителя
+                Выбрать
               </Button>
             </div>
           )}

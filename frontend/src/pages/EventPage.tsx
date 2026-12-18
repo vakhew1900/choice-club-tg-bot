@@ -71,7 +71,7 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
   if (loading && !event) {
     return (
       <Card>
-        <Text variant={TextVariant.MUTED}>Загрузка мероприятия...</Text>
+        <Text variant={TextVariant.MUTED}>Загрузка...</Text>
       </Card>
     );
   }
@@ -157,7 +157,7 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
     if (
       event.status === EventStatus.SELECTING &&
       event.selection_mode !== mode &&
-      !window.confirm('Смена режима очистит текущие голоса и результаты. Продолжить?')
+      !window.confirm('Смена режима сбросит текущие голоса. Продолжить?')
     ) {
       return;
     }
@@ -170,7 +170,7 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
   };
 
   const handleReturnCollecting = async () => {
-    if (!window.confirm('Вернуться к сбору вариантов? Текущие голоса и результаты будут сброшены.')) {
+    if (!window.confirm('Вернуться к сбору? Текущие голоса сбросятся.')) {
       return;
     }
     setActionError(null);
@@ -204,7 +204,7 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
     try {
       await decide({ winnerProposalId });
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Не удалось зафиксировать победителя');
+      setActionError(err instanceof Error ? err.message : 'Не удалось сохранить итог');
     }
   };
 
@@ -223,12 +223,12 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
       setSelectedExistingWinnerId('');
       setDirectModalOpen(false);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Не удалось зафиксировать решение');
+      setActionError(err instanceof Error ? err.message : 'Не удалось сохранить итог');
     }
   };
 
   const handleReopenSelection = async () => {
-    if (!window.confirm('Сбросить итог и открыть выбор заново? Участникам придёт сообщение в боте.')) {
+    if (!window.confirm('Сбросить итог и открыть выбор заново?')) {
       return;
     }
     setActionError(null);
@@ -321,7 +321,7 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
         <Card className="border-[var(--app-success)] bg-green-500/10 space-y-2">
           <div className="inline-flex items-center gap-2 text-[var(--app-success)] font-semibold">
             <TrophyIcon size="md" />
-            <span>Итоговый выбор</span>
+            <span>Итог</span>
           </div>
           <Text variant={TextVariant.TITLE}>{event.winner_title}</Text>
           {isAdmin && (
@@ -354,7 +354,7 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
       {isAdmin && event.status !== EventStatus.DECIDED && (
         <Card className="space-y-3">
           <Text as="h2" variant={TextVariant.SUBTITLE}>
-            Управление выбором (админ)
+            Выбор
           </Text>
           <div className="grid grid-cols-3 gap-2">
             <Button
@@ -409,7 +409,7 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
               size={ButtonSize.SM}
               onClick={() => setDirectModalOpen(true)}
             >
-              Задать итог напрямую
+              Задать итог
             </Button>
           </div>
         </Card>
@@ -462,7 +462,7 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
               maxLength={FieldLimit.PROPOSAL_TITLE}
               value={proposalTitle}
               onChange={(e) => setProposalTitle(e.target.value)}
-              placeholder="Название книги, фильма или идеи"
+              placeholder="Ваш вариант"
               className="w-full rounded-xl border border-[var(--app-border)] bg-[var(--app-bg)] px-3 py-2 text-sm"
             />
             <input
@@ -470,7 +470,7 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
               maxLength={FieldLimit.PROPOSAL_COMMENT}
               value={proposalComment}
               onChange={(e) => setProposalComment(e.target.value)}
-              placeholder="Комментарий (опционально)"
+              placeholder="Комментарий"
               className="w-full rounded-xl border border-[var(--app-border)] bg-[var(--app-bg)] px-3 py-2 text-sm"
             />
             <Button
@@ -505,7 +505,7 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
                         {proposal.comment}
                       </Text>
                     )}
-                    <Text variant={TextVariant.CAPTION}>Предложил(а): {proposal.author_name}</Text>
+                    <Text variant={TextVariant.CAPTION}>{proposal.author_name}</Text>
                   </div>
                   {canDelete && (
                     <IconButton
@@ -543,15 +543,13 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 {event.selection_mode === SelectionMode.VOTING && p.has_voted && (
-                  <Badge tone={BadgeTone.SUCCESS}>
+                  <Badge tone={BadgeTone.SUCCESS} iconOnly label="Голос учтён">
                     <CheckIcon size="sm" />
-                    Проголосовал(а)
                   </Badge>
                 )}
                 {event.selection_mode === SelectionMode.PIKUCO && p.has_completed_pikuco && (
-                  <Badge tone={BadgeTone.SUCCESS}>
+                  <Badge tone={BadgeTone.SUCCESS} iconOnly label="Готово">
                     <CheckIcon size="sm" />
-                    Прошёл(ла)
                   </Badge>
                 )}
               </div>
@@ -575,7 +573,7 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
           </div>
 
           <div className="space-y-1">
-            <label className="block text-sm font-medium">Описание (опционально)</label>
+            <label className="block text-sm font-medium">Описание</label>
             <textarea
               rows={2}
               maxLength={FieldLimit.EVENT_DESCRIPTION}
@@ -586,7 +584,7 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
           </div>
 
           <div className="space-y-1">
-            <label className="block text-sm font-medium">Дата и время (опционально)</label>
+            <label className="block text-sm font-medium">Дата и время</label>
             <div className="flex gap-2">
               <input
                 type="datetime-local"
@@ -635,18 +633,18 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
 
       <Modal
         open={directModalOpen}
-        title={event.status === EventStatus.DECIDED ? 'Изменить итоговый выбор' : 'Прямой выбор победителя'}
+        title={event.status === EventStatus.DECIDED ? 'Изменить итог' : 'Задать итог'}
         onClose={() => setDirectModalOpen(false)}
       >
         <form onSubmit={handleDirectDecide} className="space-y-3">
           <Text variant={TextVariant.MUTED}>
             {event.status === EventStatus.DECIDED
-              ? 'Выберите другой вариант из списка или введите новый текст. Участникам придёт сообщение об изменении итога.'
-              : 'Зафиксировать итоговое решение напрямую, минуя голосование и режимы выбора.'}
+              ? 'Выберите другой вариант или введите свой.'
+              : 'Выберите вариант из списка или введите свой.'}
           </Text>
           {event.proposals.length > 0 && (
             <div className="space-y-1">
-              <label className="block text-sm font-medium">Выбрать из предложенных</label>
+              <label className="block text-sm font-medium">Из предложенных</label>
               <select
                 value={selectedExistingWinnerId}
                 onChange={(e) => {
@@ -655,7 +653,7 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
                 }}
                 className="w-full rounded-xl border border-[var(--app-border)] bg-[var(--app-bg)] px-3 py-2 text-sm"
               >
-                <option value="">— Не выбрано —</option>
+                <option value="">Не выбрано</option>
                 {event.proposals.map((p) => (
                   <option key={p.id} value={String(p.id)}>
                     {p.title}
@@ -665,7 +663,7 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
             </div>
           )}
           <div className="space-y-1">
-            <label className="block text-sm font-medium">Или ввести новый вариант текстом</label>
+            <label className="block text-sm font-medium">Или свой вариант</label>
             <input
               type="text"
               maxLength={FieldLimit.PROPOSAL_TITLE}
@@ -674,7 +672,7 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
                 setDirectTitle(e.target.value);
                 if (e.target.value.trim()) setSelectedExistingWinnerId('');
               }}
-              placeholder="Итоговое название"
+              placeholder="Название"
               className="w-full rounded-xl border border-[var(--app-border)] bg-[var(--app-bg)] px-3 py-2 text-sm"
             />
           </div>
@@ -683,7 +681,7 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
             fullWidth
             disabled={!directTitle.trim() && !selectedExistingWinnerId}
           >
-            {event.status === EventStatus.DECIDED ? 'Сохранить новый итог' : 'Зафиксировать'}
+            {event.status === EventStatus.DECIDED ? 'Сохранить' : 'Выбрать'}
           </Button>
         </form>
       </Modal>

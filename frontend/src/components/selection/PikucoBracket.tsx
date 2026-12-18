@@ -91,9 +91,8 @@ export function PikucoBracket({
           </Text>
         </div>
         {event.my_pikuco_submitted && (
-          <Badge tone={BadgeTone.SUCCESS}>
+          <Badge tone={BadgeTone.SUCCESS} iconOnly label="Готово">
             <CheckIcon size="sm" />
-            Результат отправлен
           </Badge>
         )}
       </div>
@@ -101,12 +100,11 @@ export function PikucoBracket({
       {!bracket ? (
         <div className="space-y-3">
           <Text variant={TextVariant.MUTED}>
-            Пройдите классическую турнирную сетку локально, затем отправьте итоговый результат на
-            сервер одним нажатием.
+            Сравнивайте варианты парами, пока не останется один.
           </Text>
           <Button fullWidth onClick={handleStart}>
             <SwordsIcon size="sm" />
-            {event.my_pikuco_submitted ? 'Пройти сетку заново' : 'Начать турнир'}
+            {event.my_pikuco_submitted ? 'Пройти заново' : 'Начать'}
           </Button>
         </div>
       ) : currentMatch ? (
@@ -135,7 +133,7 @@ export function PikucoBracket({
                   </Text>
                 )}
                 {option.authorName && (
-                  <Text variant={TextVariant.CAPTION}>Автор: {option.authorName}</Text>
+                  <Text variant={TextVariant.CAPTION}>{option.authorName}</Text>
                 )}
               </button>
             ))}
@@ -146,13 +144,13 @@ export function PikucoBracket({
           <div className="space-y-3 rounded-xl bg-[var(--app-bg)] p-4 border border-[var(--app-border)]">
             <div className="inline-flex items-center gap-2 text-[var(--app-success)] font-semibold">
               <TrophyIcon size="md" />
-              <span>Ваш победитель сетки</span>
+              <span>Ваш выбор</span>
             </div>
             <Text variant={TextVariant.TITLE}>{bracket.winner.title}</Text>
             <div className="flex flex-wrap gap-2">
               <Button disabled={submitting} onClick={handleSubmit}>
                 <CheckIcon size="sm" />
-                {submittedLocal ? 'Обновить результат' : 'Отправить результат'}
+                {submittedLocal ? 'Обновить' : 'Отправить'}
               </Button>
               <Button variant={ButtonVariant.SECONDARY} onClick={handleStart}>
                 <RefreshIcon size="sm" />
@@ -166,7 +164,7 @@ export function PikucoBracket({
       {event.pikuco_leaderboard.length > 0 && (
         <div className="pt-3 border-t border-[var(--app-border)] space-y-2">
           <Text as="h3" variant={TextVariant.SUBTITLE}>
-            Общий рейтинг участников
+            Рейтинг
           </Text>
           <div className="space-y-1.5">
             {event.pikuco_leaderboard.map((entry, idx) => (
@@ -188,7 +186,7 @@ export function PikucoBracket({
 
       {isAdmin && event.proposals.length > 0 && (
         <div className="pt-3 border-t border-[var(--app-border)] space-y-2">
-          <Text variant={TextVariant.CAPTION}>Зафиксировать победителя:</Text>
+          <Text variant={TextVariant.CAPTION}>Выбрать итог:</Text>
           <div className="flex flex-wrap gap-2">
             <select
               value={effectiveWinnerId ?? ''}
@@ -207,7 +205,7 @@ export function PikucoBracket({
               onClick={handleDecide}
             >
               <TrophyIcon size="sm" />
-              Зафиксировать
+              Выбрать
             </Button>
           </div>
         </div>

@@ -87,7 +87,7 @@ export function RoomPage({ roomId, onBack, onOpenSettings, onOpenEvent }: RoomPa
   if (loading && !room) {
     return (
       <Card>
-        <Text variant={TextVariant.MUTED}>Загрузка комнаты...</Text>
+        <Text variant={TextVariant.MUTED}>Загрузка...</Text>
       </Card>
     );
   }
@@ -129,7 +129,7 @@ export function RoomPage({ roomId, onBack, onOpenSettings, onOpenEvent }: RoomPa
         {isAdmin && room.invite_token && (
           <Button variant={ButtonVariant.SECONDARY} size={ButtonSize.SM} onClick={handleCopyInvite}>
             <CopyIcon size="sm" />
-            {copiedNotice ? 'Токен скопирован' : 'Пригласить (токен)'}
+            {copiedNotice ? 'Скопировано' : 'Пригласить'}
           </Button>
         )}
         {isAdmin && (
@@ -150,9 +150,7 @@ export function RoomPage({ roomId, onBack, onOpenSettings, onOpenEvent }: RoomPa
         <Card className="text-center py-8 space-y-2">
           <Text variant={TextVariant.SUBTITLE}>Мероприятий пока нет</Text>
           <Text variant={TextVariant.MUTED}>
-            {isAdmin
-              ? 'Создайте первое мероприятие, чтобы собирать варианты и выбрать победителя.'
-              : 'Ожидайте, пока администратор создаст первое мероприятие.'}
+            {isAdmin ? 'Создайте первое мероприятие.' : 'Пока ничего нет.'}
           </Text>
         </Card>
       ) : (
@@ -212,25 +210,25 @@ export function RoomPage({ roomId, onBack, onOpenSettings, onOpenEvent }: RoomPa
               maxLength={FieldLimit.EVENT_TITLE}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Например, Декабрьская книга"
+              placeholder="Например, выбор фильма"
               className="w-full rounded-xl border border-[var(--app-border)] bg-[var(--app-bg)] px-3 py-2 text-sm"
             />
           </div>
 
           <div className="space-y-1">
-            <label className="block text-sm font-medium">Описание (опционально)</label>
+            <label className="block text-sm font-medium">Описание</label>
             <textarea
               rows={2}
               maxLength={FieldLimit.EVENT_DESCRIPTION}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Тема, пожелания, место встречи..."
+              placeholder="Подробности"
               className="w-full rounded-xl border border-[var(--app-border)] bg-[var(--app-bg)] px-3 py-2 text-sm"
             />
           </div>
 
           <div className="space-y-1">
-            <label className="block text-sm font-medium">Дата и время (опционально)</label>
+            <label className="block text-sm font-medium">Дата и время</label>
             <input
               type="datetime-local"
               value={scheduledLocal}
@@ -265,15 +263,13 @@ export function RoomPage({ roomId, onBack, onOpenSettings, onOpenEvent }: RoomPa
           </div>
 
           <div className="space-y-1 pt-1 border-t border-[var(--app-border)]">
-            <label className="block text-sm font-medium">
-              Прямой выбор админа (опционально)
-            </label>
+            <label className="block text-sm font-medium">Сразу задать итог</label>
             <input
               type="text"
               maxLength={FieldLimit.PROPOSAL_TITLE}
               value={directWinner}
               onChange={(e) => setDirectWinner(e.target.value)}
-              placeholder="Если заполнить, победитель зафиксируется сразу"
+              placeholder="Если уже решили"
               className="w-full rounded-xl border border-[var(--app-border)] bg-[var(--app-bg)] px-3 py-2 text-sm"
             />
           </div>

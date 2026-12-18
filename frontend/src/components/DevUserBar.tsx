@@ -16,7 +16,7 @@ export function DevUserBar({ onProfileChange }: DevUserBarProps) {
   return (
     <div className="mb-3 rounded-xl border border-dashed border-[var(--app-border)] bg-[var(--app-surface)] px-3 py-2 flex flex-wrap items-center justify-between gap-2">
       <Text variant={TextVariant.CAPTION} as="span">
-        Dev-режим (пользователь):
+        Dev:
       </Text>
       <div className="flex items-center gap-1.5">
         {DEV_PROFILES.map((profile) => {
