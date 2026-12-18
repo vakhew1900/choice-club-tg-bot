@@ -299,6 +299,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/events/{event_id}/time/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Time Config */
+        put: operations["update_time_config_api_events__event_id__time_config_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/events/{event_id}/time/availabilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Time Availability */
+        post: operations["add_time_availability_api_events__event_id__time_availabilities_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/events/{event_id}/time/availabilities/{availability_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Time Availability */
+        delete: operations["delete_time_availability_api_events__event_id__time_availabilities__availability_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/events/{event_id}/time/mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change Time Mode */
+        post: operations["change_time_mode_api_events__event_id__time_mode_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/events/{event_id}/time/vote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cast Time Vote */
+        post: operations["cast_time_vote_api_events__event_id__time_vote_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/events/{event_id}/time/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Schedule Event Time */
+        post: operations["schedule_event_time_api_events__event_id__time_schedule_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -323,6 +425,11 @@ export interface components {
              * @default UTC
              */
             timezone: string;
+            /**
+             * Start Reminder Minutes
+             * @default 15
+             */
+            start_reminder_minutes: number;
             /**
              * Max Proposals Per User
              * @default 2
@@ -357,6 +464,13 @@ export interface components {
             scheduled_at: string | null;
             /** Timezone */
             timezone: string;
+            /** Start Reminder Minutes */
+            start_reminder_minutes: number;
+            /** Time Window Start Date */
+            time_window_start_date: string | null;
+            /** Time Window End Date */
+            time_window_end_date: string | null;
+            time_selection_status: components["schemas"]["TimeSelectionStatus"];
             status: components["schemas"]["EventStatus"];
             selection_mode: components["schemas"]["SelectionMode"] | null;
             /** Max Proposals Per User */
@@ -382,11 +496,30 @@ export interface components {
             my_pikuco_submitted: boolean;
             /** Pikuco Leaderboard */
             pikuco_leaderboard: components["schemas"]["PikucoLeaderboardEntry"][];
+            /** My Time Availabilities */
+            my_time_availabilities: components["schemas"]["TimeAvailabilityResponse"][];
+            /** Time Overlaps */
+            time_overlaps: components["schemas"]["TimeOverlapResponse"][];
+            /** Time Poll Options */
+            time_poll_options: components["schemas"]["TimePollOptionResponse"][];
+            /** My Time Vote Option Id */
+            my_time_vote_option_id: string | null;
         };
         /** EventModeRequest */
         EventModeRequest: {
             status: components["schemas"]["EventStatus"];
             selection_mode?: components["schemas"]["SelectionMode"] | null;
+        };
+        /** EventScheduleRequest */
+        EventScheduleRequest: {
+            /** Scheduled At */
+            scheduled_at?: string | null;
+            /** Timezone */
+            timezone?: string | null;
+            /** Start Reminder Minutes */
+            start_reminder_minutes?: number | null;
+            /** Reschedule Message */
+            reschedule_message?: string | null;
         };
         /**
          * EventStatus
@@ -437,6 +570,10 @@ export interface components {
             scheduled_at?: string | null;
             /** Timezone */
             timezone?: string | null;
+            /** Start Reminder Minutes */
+            start_reminder_minutes?: number | null;
+            /** Reschedule Message */
+            reschedule_message?: string | null;
             /** Max Proposals Per User */
             max_proposals_per_user?: number | null;
             /** Max Total Proposals */
@@ -492,6 +629,16 @@ export interface components {
             has_voted: boolean;
             /** Has Completed Pikuco */
             has_completed_pikuco: boolean;
+            /**
+             * Has Submitted Time
+             * @default false
+             */
+            has_submitted_time: boolean;
+            /**
+             * Has Voted Time
+             * @default false
+             */
+            has_voted_time: boolean;
         };
         /** PikucoLeaderboardEntry */
         PikucoLeaderboardEntry: {
@@ -660,6 +807,132 @@ export interface components {
          * @enum {string}
          */
         SelectionMode: "voting" | "pikuco" | "wheel";
+        /** TimeAvailabilityCreateRequest */
+        TimeAvailabilityCreateRequest: {
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+            /**
+             * End At
+             * Format: date-time
+             */
+            end_at: string;
+        };
+        /** TimeAvailabilityResponse */
+        TimeAvailabilityResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+            /**
+             * End At
+             * Format: date-time
+             */
+            end_at: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** TimeConfigRequest */
+        TimeConfigRequest: {
+            /** Start Date */
+            start_date?: string | null;
+            /** End Date */
+            end_date?: string | null;
+            /** Start Reminder Minutes */
+            start_reminder_minutes?: number | null;
+            /**
+             * Notify
+             * @default true
+             */
+            notify: boolean;
+        };
+        /** TimeModeRequest */
+        TimeModeRequest: {
+            status: components["schemas"]["TimeSelectionStatus"];
+        };
+        /** TimeOverlapResponse */
+        TimeOverlapResponse: {
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+            /**
+             * End At
+             * Format: date-time
+             */
+            end_at: string;
+            /** Available Count */
+            available_count: number;
+            /** Available User Names */
+            available_user_names: string[];
+        };
+        /** TimePollOptionResponse */
+        TimePollOptionResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+            /**
+             * End At
+             * Format: date-time
+             */
+            end_at: string;
+            /** Available Count */
+            available_count: number;
+            /** Vote Count */
+            vote_count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * TimeSelectionStatus
+         * @enum {string}
+         */
+        TimeSelectionStatus: "collecting" | "voting";
+        /** TimeVoteRequest */
+        TimeVoteRequest: {
+            /**
+             * Option Id
+             * Format: uuid
+             */
+            option_id: string;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -1508,6 +1781,243 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["DecideEventRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_time_config_api_events__event_id__time_config_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                "X-Dev-User-Id"?: string | null;
+                "X-Dev-Username"?: string | null;
+                "X-Dev-First-Name"?: string | null;
+            };
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimeConfigRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_time_availability_api_events__event_id__time_availabilities_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                "X-Dev-User-Id"?: string | null;
+                "X-Dev-Username"?: string | null;
+                "X-Dev-First-Name"?: string | null;
+            };
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimeAvailabilityCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_time_availability_api_events__event_id__time_availabilities__availability_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                "X-Dev-User-Id"?: string | null;
+                "X-Dev-Username"?: string | null;
+                "X-Dev-First-Name"?: string | null;
+            };
+            path: {
+                event_id: string;
+                availability_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_time_mode_api_events__event_id__time_mode_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                "X-Dev-User-Id"?: string | null;
+                "X-Dev-Username"?: string | null;
+                "X-Dev-First-Name"?: string | null;
+            };
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimeModeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cast_time_vote_api_events__event_id__time_vote_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                "X-Dev-User-Id"?: string | null;
+                "X-Dev-Username"?: string | null;
+                "X-Dev-First-Name"?: string | null;
+            };
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimeVoteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    schedule_event_time_api_events__event_id__time_schedule_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                "X-Dev-User-Id"?: string | null;
+                "X-Dev-Username"?: string | null;
+                "X-Dev-First-Name"?: string | null;
+            };
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventScheduleRequest"];
             };
         };
         responses: {

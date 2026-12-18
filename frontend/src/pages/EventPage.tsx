@@ -15,6 +15,7 @@ import {
 import { PikucoBracket } from '../components/selection/PikucoBracket';
 import { VotingPanel } from '../components/selection/VotingPanel';
 import { WheelOfFortune } from '../components/selection/WheelOfFortune';
+import { TimeTab } from '../components/time/TimeTab';
 import { Badge, BadgeTone } from '../components/ui/Badge';
 import { Button, ButtonSize, ButtonVariant } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
@@ -24,6 +25,7 @@ import { Text, TextVariant } from '../components/ui/Text';
 import {
   EVENT_STATUS_LABELS,
   EventStatus,
+  EventTab,
   FieldLimit,
   RoomRole,
   SELECTION_MODE_LABELS,
@@ -52,8 +54,15 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
     vote,
     submitPikuco,
     decide,
+    updateTimeConfig,
+    addTimeAvailability,
+    deleteTimeAvailability,
+    changeTimeMode,
+    castTimeVote,
+    scheduleEventTime,
   } = useEventDetail(eventId);
 
+  const [activeTab, setActiveTab] = useState<EventTab>(EventTab.TOPIC);
   const [proposalTitle, setProposalTitle] = useState('');
   const [proposalComment, setProposalComment] = useState('');
   const [editOpen, setEditOpen] = useState(false);
@@ -260,24 +269,21 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
             <Text as="h1" variant={TextVariant.TITLE} className="break-words">
               {event.title}
             </Text>
-            <div className="flex items-center gap-2 flex-wrap">
-              <Badge
-                tone={
-                  event.status === EventStatus.DECIDED
-                    ? BadgeTone.SUCCESS
-                    : event.status === EventStatus.SELECTING
-                      ? BadgeTone.WARNING
-                      : BadgeTone.ACCENT
-                }
-              >
-                {EVENT_STATUS_LABELS[event.status]}
-              </Badge>
-              {event.selection_mode && event.status === EventStatus.SELECTING && (
-                <Badge tone={BadgeTone.NEUTRAL}>
-                  {SELECTION_MODE_LABELS[event.selection_mode]}
-                </Badge>
-              )}
-            </div>
+            {(event.status === EventStatus.DECIDED ||
+              (event.selection_mode && event.status === EventStatus.SELECTING)) && (
+              <div className="flex items-center gap-2 flex-wrap">
+                {event.status === EventStatus.DECIDED && (
+                  <Badge tone={BadgeTone.SUCCESS}>
+                    {EVENT_STATUS_LABELS[event.status]}
+                  </Badge>
+                )}
+                {event.selection_mode && event.status === EventStatus.SELECTING && (
+                  <Badge tone={BadgeTone.NEUTRAL}>
+                    {SELECTION_MODE_LABELS[event.selection_mode]}
+                  </Badge>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
@@ -292,30 +298,82 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
         )}
       </div>
 
+      <div className="grid grid-cols-2 gap-1 rounded-xl bg-black/5 p-1" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === EventTab.TOPIC}
+          onClick={() => setActiveTab(EventTab.TOPIC)}
+          className={`rounded-lg py-2 text-sm font-medium transition cursor-pointer ${
+            activeTab === EventTab.TOPIC
+              ? 'bg-[var(--app-surface)] text-[var(--app-text)] shadow-sm'
+              : 'text-[var(--app-hint)] hover:text-[var(--app-text)]'
+          }`}
+        >
+          Тема
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === EventTab.TIME}
+          onClick={() => setActiveTab(EventTab.TIME)}
+          className={`rounded-lg py-2 text-sm font-medium transition cursor-pointer ${
+            activeTab === EventTab.TIME
+              ? 'bg-[var(--app-surface)] text-[var(--app-text)] shadow-sm'
+              : 'text-[var(--app-hint)] hover:text-[var(--app-text)]'
+          }`}
+        >
+          Время
+        </button>
+      </div>
+
       {actionError && (
         <Card className="border-[var(--app-danger)]">
           <Text className="text-[var(--app-danger)]">{actionError}</Text>
         </Card>
       )}
 
-      <Card className="space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <div className="inline-flex items-center gap-2 text-sm">
-            <CalendarIcon size="sm" className="text-[var(--app-hint)]" />
-            <span>{formatLocalDateTime(event.scheduled_at)}</span>
-          </div>
-          {isAdmin && (
-            <Button
-              variant={ButtonVariant.SECONDARY}
-              size={ButtonSize.SM}
-              onClick={openEditModal}
-            >
-              Редактировать
-            </Button>
+      {activeTab === EventTab.TIME ? (
+        <TimeTab
+          event={event}
+          isAdmin={isAdmin}
+          onUpdateConfig={updateTimeConfig}
+          onAddAvailability={addTimeAvailability}
+          onDeleteAvailability={deleteTimeAvailability}
+          onChangeTimeMode={changeTimeMode}
+          onVoteTime={castTimeVote}
+          onScheduleTime={scheduleEventTime}
+        />
+      ) : (
+        <>
+          {(event.scheduled_at || event.description || isAdmin) && (
+            <Card className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                {event.scheduled_at ? (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab(EventTab.TIME)}
+                    className="inline-flex items-center gap-2 text-sm cursor-pointer hover:text-[var(--app-accent)] transition"
+                  >
+                    <CalendarIcon size="sm" className="text-[var(--app-hint)]" />
+                    <span>{formatLocalDateTime(event.scheduled_at)}</span>
+                  </button>
+                ) : (
+                  <div />
+                )}
+                {isAdmin && (
+                  <Button
+                    variant={ButtonVariant.SECONDARY}
+                    size={ButtonSize.SM}
+                    onClick={openEditModal}
+                  >
+                    Редактировать
+                  </Button>
+                )}
+              </div>
+              {event.description && <Text variant={TextVariant.MUTED}>{event.description}</Text>}
+            </Card>
           )}
-        </div>
-        {event.description && <Text variant={TextVariant.MUTED}>{event.description}</Text>}
-      </Card>
 
       {event.status === EventStatus.DECIDED && event.winner_title && (
         <Card className="border-[var(--app-success)] bg-green-500/10 space-y-2">
@@ -557,6 +615,8 @@ export function EventPage({ eventId, onBack, onDeleted }: EventPageProps) {
           ))}
         </div>
       </Card>
+        </>
+      )}
 
       <Modal open={editOpen} title="Редактировать мероприятие" onClose={() => setEditOpen(false)}>
         <form onSubmit={handleSaveEdit} className="space-y-3">

@@ -15,6 +15,7 @@ import { IconButton } from '../components/ui/IconButton';
 import { Modal } from '../components/ui/Modal';
 import { Text, TextVariant } from '../components/ui/Text';
 import {
+  DEFAULT_START_REMINDER_MINUTES,
   EVENT_STATUS_LABELS,
   EventStatus,
   FieldLimit,
@@ -67,6 +68,7 @@ export function RoomPage({ roomId, onBack, onOpenSettings, onOpenEvent }: RoomPa
         description: description.trim() || null,
         scheduled_at: scheduledIso,
         timezone: getBrowserTimezone(),
+        start_reminder_minutes: DEFAULT_START_REMINDER_MINUTES,
         max_proposals_per_user: maxPerUser,
         max_total_proposals: maxTotal,
         direct_winner_title: directWinner.trim() || null,

@@ -183,3 +183,37 @@ export function LogoutIcon(props: IconProps) {
     </SvgBase>
   );
 }
+
+export function ClockIcon(props: IconProps) {
+  return (
+    <SvgBase {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </SvgBase>
+  );
+}
+
+export function BellIcon(props: IconProps) {
+  return (
+    <SvgBase {...props}>
+      <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+      <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+    </SvgBase>
+  );
+}
+
+export function ChevronLeftIcon(props: IconProps) {
+  return (
+    <SvgBase {...props}>
+      <path d="m15 18-6-6 6-6" />
+    </SvgBase>
+  );
+}
+
+export function ChevronRightIcon(props: IconProps) {
+  return (
+    <SvgBase {...props}>
+      <path d="m9 18 6-6-6-6" />
+    </SvgBase>
+  );
+}

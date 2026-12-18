@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import * as clubApi from '../api/clubApi';
 import type { ApiSchemas, EventDetailResponse, MeResponse } from '../api/client';
-import type { EventStatus, SelectionMode } from '../constants/domain';
+import type { EventStatus, SelectionMode, TimeSelectionStatus } from '../constants/domain';
 
 export function useEventDetail(eventId: string) {
   const [me, setMe] = useState<MeResponse | null>(null);
@@ -90,6 +90,54 @@ export function useEventDetail(eventId: string) {
     [eventId],
   );
 
+  const updateTimeConfig = useCallback(
+    async (body: ApiSchemas['TimeConfigRequest']) => {
+      const updated = await clubApi.updateTimeConfig(eventId, body);
+      setEvent(updated);
+    },
+    [eventId],
+  );
+
+  const addTimeAvailability = useCallback(
+    async (startAt: string, endAt: string) => {
+      const updated = await clubApi.addTimeAvailability(eventId, startAt, endAt);
+      setEvent(updated);
+    },
+    [eventId],
+  );
+
+  const deleteTimeAvailability = useCallback(
+    async (availabilityId: string) => {
+      const updated = await clubApi.deleteTimeAvailability(eventId, availabilityId);
+      setEvent(updated);
+    },
+    [eventId],
+  );
+
+  const changeTimeMode = useCallback(
+    async (status: TimeSelectionStatus) => {
+      const updated = await clubApi.changeTimeMode(eventId, status);
+      setEvent(updated);
+    },
+    [eventId],
+  );
+
+  const castTimeVote = useCallback(
+    async (optionId: string) => {
+      const updated = await clubApi.castTimeVote(eventId, optionId);
+      setEvent(updated);
+    },
+    [eventId],
+  );
+
+  const scheduleEventTime = useCallback(
+    async (body: ApiSchemas['EventScheduleRequest']) => {
+      const updated = await clubApi.scheduleEventTime(eventId, body);
+      setEvent(updated);
+    },
+    [eventId],
+  );
+
   return {
     me,
     event,
@@ -104,5 +152,11 @@ export function useEventDetail(eventId: string) {
     vote,
     submitPikuco,
     decide,
+    updateTimeConfig,
+    addTimeAvailability,
+    deleteTimeAvailability,
+    changeTimeMode,
+    castTimeVote,
+    scheduleEventTime,
   };
 }

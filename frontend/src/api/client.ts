@@ -14,6 +14,9 @@ export type EventDetailResponse = ApiSchemas['EventDetailResponse'];
 export type ProposalResponse = ApiSchemas['ProposalResponse'];
 export type ParticipantStatusResponse = ApiSchemas['ParticipantStatusResponse'];
 export type PikucoLeaderboardEntry = ApiSchemas['PikucoLeaderboardEntry'];
+export type TimeAvailabilityResponse = ApiSchemas['TimeAvailabilityResponse'];
+export type TimeOverlapResponse = ApiSchemas['TimeOverlapResponse'];
+export type TimePollOptionResponse = ApiSchemas['TimePollOptionResponse'];
 
 export class ApiError extends Error {
   readonly status: number;

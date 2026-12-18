@@ -9,7 +9,7 @@ import {
   type RoomDetailResponse,
   type RoomsListResponse,
 } from './client';
-import type { EventStatus, RoomRole, SelectionMode } from '../constants/domain';
+import type { EventStatus, RoomRole, SelectionMode, TimeSelectionStatus } from '../constants/domain';
 
 export async function fetchMe(): Promise<MeResponse> {
   const { data, error, response } = await apiClient.GET('/api/me');
@@ -216,6 +216,84 @@ export async function decideEvent(
       winner_proposal_id: payload.winnerProposalId ?? null,
       direct_winner_title: payload.directWinnerTitle ?? null,
     },
+  });
+  if (error || !data) throw extractApiError(error, response.status);
+  return data;
+}
+
+export async function updateTimeConfig(
+  eventId: string,
+  body: ApiSchemas['TimeConfigRequest'],
+): Promise<EventDetailResponse> {
+  const { data, error, response } = await apiClient.PUT('/api/events/{event_id}/time/config', {
+    params: { path: { event_id: eventId } },
+    body,
+  });
+  if (error || !data) throw extractApiError(error, response.status);
+  return data;
+}
+
+export async function addTimeAvailability(
+  eventId: string,
+  startAt: string,
+  endAt: string,
+): Promise<EventDetailResponse> {
+  const { data, error, response } = await apiClient.POST(
+    '/api/events/{event_id}/time/availabilities',
+    {
+      params: { path: { event_id: eventId } },
+      body: { start_at: startAt, end_at: endAt },
+    },
+  );
+  if (error || !data) throw extractApiError(error, response.status);
+  return data;
+}
+
+export async function deleteTimeAvailability(
+  eventId: string,
+  availabilityId: string,
+): Promise<EventDetailResponse> {
+  const { data, error, response } = await apiClient.DELETE(
+    '/api/events/{event_id}/time/availabilities/{availability_id}',
+    {
+      params: { path: { event_id: eventId, availability_id: availabilityId } },
+    },
+  );
+  if (error || !data) throw extractApiError(error, response.status);
+  return data;
+}
+
+export async function changeTimeMode(
+  eventId: string,
+  status: TimeSelectionStatus,
+): Promise<EventDetailResponse> {
+  const { data, error, response } = await apiClient.POST('/api/events/{event_id}/time/mode', {
+    params: { path: { event_id: eventId } },
+    body: { status },
+  });
+  if (error || !data) throw extractApiError(error, response.status);
+  return data;
+}
+
+export async function castTimeVote(
+  eventId: string,
+  optionId: string,
+): Promise<EventDetailResponse> {
+  const { data, error, response } = await apiClient.POST('/api/events/{event_id}/time/vote', {
+    params: { path: { event_id: eventId } },
+    body: { option_id: optionId },
+  });
+  if (error || !data) throw extractApiError(error, response.status);
+  return data;
+}
+
+export async function scheduleEventTime(
+  eventId: string,
+  body: ApiSchemas['EventScheduleRequest'],
+): Promise<EventDetailResponse> {
+  const { data, error, response } = await apiClient.POST('/api/events/{event_id}/time/schedule', {
+    params: { path: { event_id: eventId } },
+    body,
   });
   if (error || !data) throw extractApiError(error, response.status);
   return data;
