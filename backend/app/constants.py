@@ -25,12 +25,20 @@ class SelectionMode(StrEnum):
     WHEEL = "wheel"
 
 
+class TimeSelectionStatus(StrEnum):
+    COLLECTING = "collecting"
+    VOTING = "voting"
+
+
 class NotificationKind(StrEnum):
     TIME_SET = "time_set"
     TIME_CHANGED = "time_changed"
     TIME_REMOVED = "time_removed"
     REMINDER_3D = "reminder_3d"
     REMINDER_1D = "reminder_1d"
+    REMINDER_START = "reminder_start"
+    TIME_COLLECTION_STARTED = "time_collection_started"
+    TIME_VOTING_STARTED = "time_voting_started"
     SELECTION_STARTED = "selection_started"
     WINNER_DECIDED = "winner_decided"
     WINNER_CHANGED = "winner_changed"
@@ -57,6 +65,12 @@ class ErrorCode(StrEnum):
     INVALID_PROPOSAL = "invalid_proposal"
     INVALID_TIMEZONE = "invalid_timezone"
     INVALID_SELECTION_MODE = "invalid_selection_mode"
+    INVALID_TIME_RANGE = "invalid_time_range"
+    INVALID_TIME_STEP = "invalid_time_step"
+    TIME_WINDOW_LIMIT_REACHED = "time_window_limit_reached"
+    TIME_WINDOW_OUT_OF_PERIOD = "time_window_out_of_period"
+    NO_TIME_OVERLAPS = "no_time_overlaps"
+    INVALID_TIME_POLL_OPTION = "invalid_time_poll_option"
 
 
 # Field length limits
@@ -66,6 +80,16 @@ MAX_EVENT_DESCRIPTION_LEN: Final[int] = 300
 MAX_PROPOSAL_TITLE_LEN: Final[int] = 120
 MAX_PROPOSAL_COMMENT_LEN: Final[int] = 300
 MAX_TIMEZONE_LEN: Final[int] = 64
+MAX_RESCHEDULE_MESSAGE_LEN: Final[int] = 300
+
+# Time scheduling limits
+TIME_SLOT_STEP_MINUTES: Final[int] = 30
+DEFAULT_START_REMINDER_MINUTES: Final[int] = 15
+MAX_START_REMINDER_MINUTES: Final[int] = 1440
+MAX_TIME_WINDOWS_PER_USER: Final[int] = 30
+MAX_TIME_WINDOW_SPAN_HOURS: Final[int] = 24
+MAX_TIME_PERIOD_DAYS: Final[int] = 60
+MAX_TIME_OVERLAP_RESULTS: Final[int] = 12
 
 # Default server limits
 DEFAULT_MAX_ADMIN_ROOMS: Final[int] = 3

@@ -59,6 +59,9 @@ async def test_all_eight_tables_and_unique_constraints() -> None:
             "votes",
             "pikuco_results",
             "scheduled_notifications",
+            "time_availabilities",
+            "time_poll_options",
+            "time_poll_votes",
         }
 
         async with session_maker() as session:
@@ -179,6 +182,9 @@ async def test_alembic_initial_migration_applies_cleanly(tmp_path: Path, monkeyp
             "votes",
             "pikuco_results",
             "scheduled_notifications",
+            "time_availabilities",
+            "time_poll_options",
+            "time_poll_votes",
             "alembic_version",
         }.issubset(table_names)
     finally:

@@ -1,8 +1,9 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 from uuid import UUID
 from sqlalchemy import (
     BigInteger,
+    Date,
     DateTime,
     ForeignKey,
     Index,
@@ -17,6 +18,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.constants import (
     DEFAULT_EVENT_PROPOSALS_PER_USER,
     DEFAULT_EVENT_TOTAL_PROPOSALS,
+    DEFAULT_START_REMINDER_MINUTES,
     DEFAULT_TIMEZONE,
     EventStatus,
     MAX_EVENT_DESCRIPTION_LEN,
@@ -26,6 +28,7 @@ from app.constants import (
     MAX_ROOM_NAME_LEN,
     MAX_TIMEZONE_LEN,
     RoomRole,
+    TimeSelectionStatus,
     utcnow,
 )
 from app.db import Base
@@ -95,6 +98,14 @@ class Event(Base):
     description: Mapped[str | None] = mapped_column(String(MAX_EVENT_DESCRIPTION_LEN), nullable=True)
     scheduled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     timezone: Mapped[str] = mapped_column(String(MAX_TIMEZONE_LEN), nullable=False, default=DEFAULT_TIMEZONE)
+    start_reminder_minutes: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=DEFAULT_START_REMINDER_MINUTES
+    )
+    time_window_start_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    time_window_end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    time_selection_status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default=TimeSelectionStatus.COLLECTING
+    )
     status: Mapped[str] = mapped_column(String(16), nullable=False, default=EventStatus.COLLECTING)
     selection_mode: Mapped[str | None] = mapped_column(String(16), nullable=True)
     max_proposals_per_user: Mapped[int] = mapped_column(
@@ -126,6 +137,15 @@ class Event(Base):
         back_populates="event", cascade="all, delete-orphan"
     )
     notifications: Mapped[list["ScheduledNotification"]] = relationship(
+        back_populates="event", cascade="all, delete-orphan"
+    )
+    time_availabilities: Mapped[list["TimeAvailability"]] = relationship(
+        back_populates="event", cascade="all, delete-orphan"
+    )
+    time_poll_options: Mapped[list["TimePollOption"]] = relationship(
+        back_populates="event", cascade="all, delete-orphan"
+    )
+    time_poll_votes: Mapped[list["TimePollVote"]] = relationship(
         back_populates="event", cascade="all, delete-orphan"
     )
 
@@ -204,3 +224,56 @@ class ScheduledNotification(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
 
     event: Mapped["Event"] = relationship(back_populates="notifications")
+
+
+class TimeAvailability(Base):
+    __tablename__ = "time_availabilities"
+    __table_args__ = (Index("ix_time_availabilities_event_user", "event_id", "user_id"),)
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=new_uuid)
+    event_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("events.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    user_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    start_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    end_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+    event: Mapped["Event"] = relationship(back_populates="time_availabilities")
+    user: Mapped["User"] = relationship()
+
+
+class TimePollOption(Base):
+    __tablename__ = "time_poll_options"
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=new_uuid)
+    event_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("events.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    start_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    end_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    available_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+    event: Mapped["Event"] = relationship(back_populates="time_poll_options")
+
+
+class TimePollVote(Base):
+    __tablename__ = "time_poll_votes"
+    __table_args__ = (UniqueConstraint("event_id", "user_id", name="uq_time_poll_votes_event_user"),)
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=new_uuid)
+    event_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("events.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    user_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    option_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("time_poll_options.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+    event: Mapped["Event"] = relationship(back_populates="time_poll_votes")

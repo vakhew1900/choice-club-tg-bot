@@ -1,9 +1,10 @@
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Final, Protocol
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.constants import (
+    DEFAULT_START_REMINDER_MINUTES,
     DEFAULT_TIMEZONE,
     ensure_utc,
     NotificationKind,
@@ -65,6 +66,17 @@ def format_event_time(scheduled_at: datetime, tz_name: str) -> str:
     return f"{local_dt.day} {month_label}, {local_dt.strftime('%H:%M')} ({tz_label})"
 
 
+def format_date_short(value: date) -> str:
+    return f"{value.day} {_RU_MONTHS[value.month]}"
+
+
+def format_reminder_lead_minutes(minutes: int) -> str:
+    if minutes % 60 == 0 and minutes >= 60:
+        hours = minutes // 60
+        return f"{hours} ч"
+    return f"{minutes} мин"
+
+
 def render_notification_text(
     *,
     room_name: str,
@@ -73,23 +85,57 @@ def render_notification_text(
     payload: dict[str, object],
 ) -> str:
     raw_dt = payload.get("scheduled_at")
+    raw_prev_dt = payload.get("previous_scheduled_at")
     tz_name = str(payload.get("timezone") or DEFAULT_TIMEZONE)
     formatted_time = (
         format_event_time(datetime.fromisoformat(str(raw_dt)), tz_name)
         if raw_dt
         else None
     )
+    formatted_prev_time = (
+        format_event_time(datetime.fromisoformat(str(raw_prev_dt)), tz_name)
+        if raw_prev_dt
+        else None
+    )
 
     if kind == NotificationKind.TIME_SET and formatted_time:
         return f"📅 [{room_name}] Дата «{event_title}»: {formatted_time}"
     if kind == NotificationKind.TIME_CHANGED and formatted_time:
-        return f"🕒 [{room_name}] Новое время «{event_title}»: {formatted_time}"
+        reschedule_msg = str(payload.get("reschedule_message") or "").strip()
+        if formatted_prev_time:
+            base = f"🕒 [{room_name}] Перенос «{event_title}»: {formatted_prev_time} → {formatted_time}"
+        else:
+            base = f"🕒 [{room_name}] Новое время «{event_title}»: {formatted_time}"
+        if reschedule_msg:
+            return f"{base}\n{reschedule_msg}"
+        return base
     if kind == NotificationKind.TIME_REMOVED:
         return f"🗓 [{room_name}] Дата «{event_title}» убрана"
     if kind == NotificationKind.REMINDER_3D and formatted_time:
         return f"⏰ [{room_name}] Через 3 дня «{event_title}» ({formatted_time})"
     if kind == NotificationKind.REMINDER_1D and formatted_time:
         return f"🔔 [{room_name}] Завтра «{event_title}» ({formatted_time})"
+    if kind == NotificationKind.REMINDER_START and formatted_time:
+        raw_minutes = payload.get("start_reminder_minutes")
+        minutes = (
+            int(raw_minutes)
+            if isinstance(raw_minutes, (int, float, str)) and str(raw_minutes).isdigit()
+            else DEFAULT_START_REMINDER_MINUTES
+        )
+        if minutes <= 0:
+            return f"⏰ [{room_name}] «{event_title}» начинается сейчас ({formatted_time})"
+        lead_label = format_reminder_lead_minutes(minutes)
+        return f"⏰ [{room_name}] Через {lead_label} «{event_title}» ({formatted_time})"
+    if kind == NotificationKind.TIME_COLLECTION_STARTED:
+        raw_start = payload.get("start_date")
+        raw_end = payload.get("end_date")
+        if raw_start and raw_end:
+            start_str = format_date_short(date.fromisoformat(str(raw_start)))
+            end_str = format_date_short(date.fromisoformat(str(raw_end)))
+            return f"📅 [{room_name}] Выбор времени для «{event_title}» ({start_str}–{end_str})"
+        return f"📅 [{room_name}] Выбор времени для «{event_title}»"
+    if kind == NotificationKind.TIME_VOTING_STARTED:
+        return f"🗳 [{room_name}] Голосование за время: «{event_title}»"
     if kind == NotificationKind.SELECTION_STARTED:
         raw_mode = payload.get("selection_mode")
         try:
@@ -117,34 +163,49 @@ async def sync_event_time_notifications(
     db: AsyncSession,
     event: Event,
     action: NotificationKind,
+    *,
+    previous_scheduled_at: datetime | None = None,
+    reschedule_message: str | None = None,
+    emit_action_notification: bool = True,
     now: datetime | None = None,
 ) -> None:
-    """Cancel previous unsent reminders and enqueue time change + future 3d/1d reminders."""
+    """Cancel previous unsent reminders and enqueue time change + future 3d/1d/start reminders."""
     current_time = ensure_utc(now) if now is not None else utcnow()
     await notif_repo.cancel_unsent_reminders(db, event.id, cancelled_at=current_time)
 
     scheduled_utc = ensure_utc(event.scheduled_at) if event.scheduled_at is not None else None
-    payload = {
+    prev_utc = ensure_utc(previous_scheduled_at) if previous_scheduled_at is not None else None
+    reminder_minutes = max(0, int(event.start_reminder_minutes))
+
+    payload: dict[str, object] = {
         "scheduled_at": scheduled_utc.isoformat() if scheduled_utc else None,
         "timezone": event.timezone,
+        "start_reminder_minutes": reminder_minutes,
     }
+    if prev_utc is not None:
+        payload["previous_scheduled_at"] = prev_utc.isoformat()
+    if reschedule_message:
+        payload["reschedule_message"] = reschedule_message
 
-    await notif_repo.create_notification(
-        db,
-        ScheduledNotification(
-            event_id=event.id,
-            kind=action,
-            run_at=current_time,
-            payload_json=payload,
-        ),
-    )
+    if emit_action_notification:
+        await notif_repo.create_notification(
+            db,
+            ScheduledNotification(
+                event_id=event.id,
+                kind=action,
+                run_at=current_time,
+                payload_json=payload,
+            ),
+        )
 
     if scheduled_utc is not None and action in {NotificationKind.TIME_SET, NotificationKind.TIME_CHANGED}:
-        for hours, kind in (
-            (REMINDER_3D_HOURS, NotificationKind.REMINDER_3D),
-            (REMINDER_1D_HOURS, NotificationKind.REMINDER_1D),
-        ):
-            reminder_at = scheduled_utc - timedelta(hours=hours)
+        reminder_specs: list[tuple[timedelta, NotificationKind]] = [
+            (timedelta(hours=REMINDER_3D_HOURS), NotificationKind.REMINDER_3D),
+            (timedelta(hours=REMINDER_1D_HOURS), NotificationKind.REMINDER_1D),
+            (timedelta(minutes=reminder_minutes), NotificationKind.REMINDER_START),
+        ]
+        for delta, kind in reminder_specs:
+            reminder_at = scheduled_utc - delta
             if reminder_at > current_time:
                 await notif_repo.create_notification(
                     db,
@@ -155,6 +216,45 @@ async def sync_event_time_notifications(
                         payload_json=payload,
                     ),
                 )
+
+
+async def enqueue_time_collection_started_notification(
+    db: AsyncSession,
+    event: Event,
+    now: datetime | None = None,
+) -> None:
+    current_time = ensure_utc(now) if now is not None else utcnow()
+    payload: dict[str, object] = {}
+    if event.time_window_start_date is not None:
+        payload["start_date"] = event.time_window_start_date.isoformat()
+    if event.time_window_end_date is not None:
+        payload["end_date"] = event.time_window_end_date.isoformat()
+    await notif_repo.create_notification(
+        db,
+        ScheduledNotification(
+            event_id=event.id,
+            kind=NotificationKind.TIME_COLLECTION_STARTED,
+            run_at=current_time,
+            payload_json=payload,
+        ),
+    )
+
+
+async def enqueue_time_voting_started_notification(
+    db: AsyncSession,
+    event: Event,
+    now: datetime | None = None,
+) -> None:
+    current_time = ensure_utc(now) if now is not None else utcnow()
+    await notif_repo.create_notification(
+        db,
+        ScheduledNotification(
+            event_id=event.id,
+            kind=NotificationKind.TIME_VOTING_STARTED,
+            run_at=current_time,
+            payload_json={},
+        ),
+    )
 
 
 async def enqueue_selection_started_notification(

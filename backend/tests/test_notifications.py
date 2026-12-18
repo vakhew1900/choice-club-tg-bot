@@ -6,6 +6,8 @@ from app.constants import EventStatus, NotificationKind, RoomRole, SelectionMode
 from app.models import Event, Room, RoomMember, ScheduledNotification, User
 from app.services.notifications import (
     enqueue_selection_started_notification,
+    enqueue_time_collection_started_notification,
+    enqueue_time_voting_started_notification,
     enqueue_winner_notification,
     format_event_time,
     process_due_notifications,
@@ -72,6 +74,7 @@ async def test_schedule_five_days_ahead_creates_immediate_3d_and_1d(db_session: 
         NotificationKind.TIME_SET,
         NotificationKind.REMINDER_3D,
         NotificationKind.REMINDER_1D,
+        NotificationKind.REMINDER_START,
     }
 
 
@@ -84,7 +87,11 @@ async def test_schedule_48h_ahead_skips_past_3d_reminder(db_session: AsyncSessio
 
     rows = list((await db_session.execute(select(ScheduledNotification))).scalars().all())
     active_kinds = {row.kind for row in rows if row.cancelled_at is None}
-    assert active_kinds == {NotificationKind.TIME_SET, NotificationKind.REMINDER_1D}
+    assert active_kinds == {
+        NotificationKind.TIME_SET,
+        NotificationKind.REMINDER_1D,
+        NotificationKind.REMINDER_START,
+    }
 
 
 async def test_reschedule_and_clear_cancels_prior_unsent_reminders(db_session: AsyncSession) -> None:
@@ -103,9 +110,17 @@ async def test_reschedule_and_clear_cancels_prior_unsent_reminders(db_session: A
 
     rows = list((await db_session.execute(select(ScheduledNotification))).scalars().all())
     cancelled_reminders = [
-        r for r in rows if r.cancelled_at is not None and r.kind in {NotificationKind.REMINDER_3D, NotificationKind.REMINDER_1D}
+        r
+        for r in rows
+        if r.cancelled_at is not None
+        and r.kind
+        in {
+            NotificationKind.REMINDER_3D,
+            NotificationKind.REMINDER_1D,
+            NotificationKind.REMINDER_START,
+        }
     ]
-    assert len(cancelled_reminders) == 2
+    assert len(cancelled_reminders) == 3
 
     # Clear scheduled_at -> remaining active reminders cancelled and time_removed enqueued
     event.scheduled_at = None
@@ -116,7 +131,15 @@ async def test_reschedule_and_clear_cancels_prior_unsent_reminders(db_session: A
 
     rows_after = list((await db_session.execute(select(ScheduledNotification))).scalars().all())
     active_reminders = [
-        r for r in rows_after if r.cancelled_at is None and r.kind in {NotificationKind.REMINDER_3D, NotificationKind.REMINDER_1D}
+        r
+        for r in rows_after
+        if r.cancelled_at is None
+        and r.kind
+        in {
+            NotificationKind.REMINDER_3D,
+            NotificationKind.REMINDER_1D,
+            NotificationKind.REMINDER_START,
+        }
     ]
     assert active_reminders == []
     assert any(r.kind == NotificationKind.TIME_REMOVED and r.cancelled_at is None for r in rows_after)
@@ -200,3 +223,78 @@ def test_render_selection_started_notification_all_modes() -> None:
     assert "голосование" in voting_text.lower()
     assert "pikuco" in pikuco_text.lower()
     assert "колесо" in wheel_text.lower()
+
+
+async def test_custom_start_reminder_minutes_and_reschedule_message(
+    db_session: AsyncSession,
+) -> None:
+    now = datetime(2026, 12, 10, 12, 0, tzinfo=timezone.utc)
+    old_dt = datetime(2026, 12, 15, 16, 0, tzinfo=timezone.utc)
+    new_dt = datetime(2026, 12, 16, 17, 0, tzinfo=timezone.utc)
+    event, _ = await _seed_room_and_event(db_session, scheduled_at=new_dt, tz_name="Europe/Moscow")
+    event.start_reminder_minutes = 30
+
+    await sync_event_time_notifications(
+        db_session,
+        event,
+        NotificationKind.TIME_CHANGED,
+        previous_scheduled_at=old_dt,
+        reschedule_message="Переносим на среду",
+        now=now,
+    )
+    await db_session.commit()
+
+    rows = list((await db_session.execute(select(ScheduledNotification))).scalars().all())
+    start_row = next(r for r in rows if r.kind == NotificationKind.REMINDER_START)
+    assert start_row.run_at.replace(tzinfo=timezone.utc) == new_dt - timedelta(minutes=30)
+
+    change_row = next(r for r in rows if r.kind == NotificationKind.TIME_CHANGED)
+    change_text = render_notification_text(
+        room_name="Клуб",
+        event_title=event.title,
+        kind=NotificationKind.TIME_CHANGED,
+        payload=change_row.payload_json,
+    )
+    assert "15 дек" in change_text
+    assert "16 дек" in change_text
+    assert "Переносим на среду" in change_text
+
+    start_text_30 = render_notification_text(
+        room_name="Клуб",
+        event_title=event.title,
+        kind=NotificationKind.REMINDER_START,
+        payload=start_row.payload_json,
+    )
+    assert "30 мин" in start_text_30
+
+    start_text_zero = render_notification_text(
+        room_name="Клуб",
+        event_title=event.title,
+        kind=NotificationKind.REMINDER_START,
+        payload={"scheduled_at": new_dt.isoformat(), "timezone": "Europe/Moscow", "start_reminder_minutes": 0},
+    )
+    assert "начинается сейчас" in start_text_zero
+
+
+async def test_time_collection_and_voting_started_notifications(
+    db_session: AsyncSession,
+) -> None:
+    from datetime import date
+
+    now = datetime(2026, 12, 10, 12, 0, tzinfo=timezone.utc)
+    event, [alice, bob] = await _seed_room_and_event(db_session)
+    event.time_window_start_date = date(2026, 12, 21)
+    event.time_window_end_date = date(2026, 12, 27)
+
+    await enqueue_time_collection_started_notification(db_session, event, now=now)
+    await enqueue_time_voting_started_notification(db_session, event, now=now)
+    await db_session.commit()
+
+    sender = RecordingSender()
+    processed = await process_due_notifications(db_session, sender, now=now + timedelta(seconds=1))
+    assert processed == 2
+    assert len(sender.sent) == 4
+    texts = [text for tg_id, text in sender.sent if tg_id == alice.telegram_id]
+    assert any("21 дек" in t and "27 дек" in t for t in texts)
+    assert any("Голосование за время" in t for t in texts)
+    assert any(tg_id == bob.telegram_id for tg_id, _ in sender.sent)

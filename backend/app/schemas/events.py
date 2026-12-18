@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from uuid import UUID
 from pydantic import BaseModel, Field, field_validator
 
@@ -7,15 +7,24 @@ from app.constants import (
     DEFAULT_EVENT_TOTAL_PROPOSALS,
     DEFAULT_MAX_PROPOSALS_PER_USER_CAP,
     DEFAULT_MAX_TOTAL_PROPOSALS_CAP,
+    DEFAULT_START_REMINDER_MINUTES,
     DEFAULT_TIMEZONE,
     EventStatus,
     MAX_EVENT_DESCRIPTION_LEN,
     MAX_EVENT_TITLE_LEN,
     MAX_PROPOSAL_COMMENT_LEN,
     MAX_PROPOSAL_TITLE_LEN,
+    MAX_RESCHEDULE_MESSAGE_LEN,
+    MAX_START_REMINDER_MINUTES,
     MAX_TIMEZONE_LEN,
     RoomRole,
     SelectionMode,
+    TimeSelectionStatus,
+)
+from app.schemas.time_scheduling import (
+    TimeAvailabilityResponse,
+    TimeOverlapResponse,
+    TimePollOptionResponse,
 )
 
 
@@ -24,6 +33,11 @@ class EventCreateRequest(BaseModel):
     description: str | None = Field(default=None, max_length=MAX_EVENT_DESCRIPTION_LEN)
     scheduled_at: datetime | None = None
     timezone: str = Field(default=DEFAULT_TIMEZONE, min_length=1, max_length=MAX_TIMEZONE_LEN)
+    start_reminder_minutes: int = Field(
+        default=DEFAULT_START_REMINDER_MINUTES,
+        ge=0,
+        le=MAX_START_REMINDER_MINUTES,
+    )
     max_proposals_per_user: int = Field(
         default=DEFAULT_EVENT_PROPOSALS_PER_USER,
         ge=1,
@@ -58,6 +72,12 @@ class EventUpdateRequest(BaseModel):
     description: str | None = Field(default=None, max_length=MAX_EVENT_DESCRIPTION_LEN)
     scheduled_at: datetime | None = None
     timezone: str | None = Field(default=None, min_length=1, max_length=MAX_TIMEZONE_LEN)
+    start_reminder_minutes: int | None = Field(
+        default=None,
+        ge=0,
+        le=MAX_START_REMINDER_MINUTES,
+    )
+    reschedule_message: str | None = Field(default=None, max_length=MAX_RESCHEDULE_MESSAGE_LEN)
     max_proposals_per_user: int | None = Field(
         default=None,
         ge=1,
@@ -79,7 +99,7 @@ class EventUpdateRequest(BaseModel):
             raise ValueError("Event title cannot be empty.")
         return cleaned
 
-    @field_validator("description")
+    @field_validator("description", "reschedule_message")
     @classmethod
     def strip_description(cls, value: str | None) -> str | None:
         if value is None:
@@ -129,6 +149,8 @@ class ParticipantStatusResponse(BaseModel):
     role: RoomRole
     has_voted: bool
     has_completed_pikuco: bool
+    has_submitted_time: bool = False
+    has_voted_time: bool = False
 
 
 class PikucoLeaderboardEntry(BaseModel):
@@ -161,6 +183,10 @@ class EventDetailResponse(BaseModel):
     description: str | None
     scheduled_at: datetime | None
     timezone: str
+    start_reminder_minutes: int
+    time_window_start_date: date | None
+    time_window_end_date: date | None
+    time_selection_status: TimeSelectionStatus
     status: EventStatus
     selection_mode: SelectionMode | None
     max_proposals_per_user: int
@@ -173,3 +199,7 @@ class EventDetailResponse(BaseModel):
     my_vote_proposal_id: UUID | None
     my_pikuco_submitted: bool
     pikuco_leaderboard: list[PikucoLeaderboardEntry]
+    my_time_availabilities: list[TimeAvailabilityResponse]
+    time_overlaps: list[TimeOverlapResponse]
+    time_poll_options: list[TimePollOptionResponse]
+    my_time_vote_option_id: UUID | None

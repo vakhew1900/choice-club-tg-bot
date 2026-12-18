@@ -15,7 +15,11 @@ async def cancel_unsent_reminders(db: AsyncSession, event_id: UUID, cancelled_at
             ScheduledNotification.sent_at.is_(None),
             ScheduledNotification.cancelled_at.is_(None),
             ScheduledNotification.kind.in_(
-                [NotificationKind.REMINDER_3D, NotificationKind.REMINDER_1D]
+                [
+                    NotificationKind.REMINDER_3D,
+                    NotificationKind.REMINDER_1D,
+                    NotificationKind.REMINDER_START,
+                ]
             ),
         )
         .values(cancelled_at=cancelled_at)

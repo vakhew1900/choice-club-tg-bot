@@ -11,13 +11,16 @@ from app.constants import (
     NotificationKind,
     RoomRole,
     SelectionMode,
+    TimeSelectionStatus,
 )
 from app.errors import AppError
 from app.logging import get_logger
 from app.models import Event, PikucoResult, Proposal, RoomMember, User
 from app.repositories import events as event_repo
 from app.repositories import rooms as room_repo
+from app.repositories import time_scheduling as time_repo
 from app.services import notifications as notification_service
+from app.services.time_overlaps import compute_time_overlaps, format_user_display_name
 from app.schemas.events import (
     EventCreateRequest,
     EventDetailResponse,
@@ -28,11 +31,15 @@ from app.schemas.events import (
     ProposalCreateRequest,
     ProposalResponse,
 )
+from app.schemas.time_scheduling import (
+    TimeAvailabilityResponse,
+    TimePollOptionResponse,
+)
 
 logger = get_logger(__name__)
 
 
-def _validate_timezone(tz_name: str) -> str:
+def validate_timezone(tz_name: str) -> str:
     try:
         ZoneInfo(tz_name)
     except ZoneInfoNotFoundError as exc:
@@ -40,13 +47,8 @@ def _validate_timezone(tz_name: str) -> str:
     return tz_name
 
 
-def _format_user_display_name(user: User) -> str:
-    full_name = " ".join(part for part in [user.first_name, user.last_name] if part).strip()
-    if full_name:
-        return full_name
-    if user.username:
-        return f"@{user.username}"
-    return f"User {user.telegram_id}"
+_validate_timezone = validate_timezone
+_format_user_display_name = format_user_display_name
 
 
 def aggregate_pikuco_leaderboard(
@@ -102,6 +104,9 @@ async def build_event_detail(
     votes = await event_repo.list_votes(db, event.id)
     pikuco_results = await event_repo.list_pikuco_results(db, event.id)
     room_members = await room_repo.list_room_members_with_users(db, event.room_id)
+    availabilities_with_users = await time_repo.list_availabilities_with_users(db, event.id)
+    time_poll_options = await time_repo.list_poll_options(db, event.id)
+    time_poll_votes = await time_repo.list_poll_votes(db, event.id)
 
     vote_counts: Counter[UUID] = Counter(v.proposal_id for v in votes)
     voter_ids = {v.user_id for v in votes}
@@ -109,6 +114,39 @@ async def build_event_detail(
 
     pikuco_user_ids = {r.user_id for r in pikuco_results}
     my_pikuco_submitted = member.user_id in pikuco_user_ids
+
+    time_submitted_user_ids = {avail.user_id for avail, _ in availabilities_with_users}
+    time_vote_counts: Counter[UUID] = Counter(v.option_id for v in time_poll_votes)
+    time_voter_ids = {v.user_id for v in time_poll_votes}
+    my_time_vote_option_id = next(
+        (v.option_id for v in time_poll_votes if v.user_id == member.user_id),
+        None,
+    )
+    my_time_availabilities = [
+        TimeAvailabilityResponse(
+            id=avail.id,
+            event_id=avail.event_id,
+            user_id=avail.user_id,
+            start_at=avail.start_at,
+            end_at=avail.end_at,
+            created_at=avail.created_at,
+        )
+        for avail, _ in availabilities_with_users
+        if avail.user_id == member.user_id
+    ]
+    time_overlaps = compute_time_overlaps(availabilities_with_users)
+    poll_option_responses = [
+        TimePollOptionResponse(
+            id=opt.id,
+            event_id=opt.event_id,
+            start_at=opt.start_at,
+            end_at=opt.end_at,
+            available_count=opt.available_count,
+            vote_count=time_vote_counts.get(opt.id, 0),
+            created_at=opt.created_at,
+        )
+        for opt in time_poll_options
+    ]
 
     proposals_only = [p for p, _ in proposals_with_authors]
     winner_title = next(
@@ -130,6 +168,10 @@ async def build_event_detail(
         description=event.description,
         scheduled_at=event.scheduled_at,
         timezone=event.timezone,
+        start_reminder_minutes=event.start_reminder_minutes,
+        time_window_start_date=event.time_window_start_date,
+        time_window_end_date=event.time_window_end_date,
+        time_selection_status=TimeSelectionStatus(event.time_selection_status),
         status=EventStatus(event.status),
         selection_mode=SelectionMode(event.selection_mode) if event.selection_mode else None,
         max_proposals_per_user=event.max_proposals_per_user,
@@ -160,12 +202,18 @@ async def build_event_detail(
                 role=RoomRole(rm.role),
                 has_voted=user.id in voter_ids,
                 has_completed_pikuco=user.id in pikuco_user_ids,
+                has_submitted_time=user.id in time_submitted_user_ids,
+                has_voted_time=user.id in time_voter_ids,
             )
             for rm, user in room_members
         ],
         my_vote_proposal_id=my_vote_proposal_id,
         my_pikuco_submitted=my_pikuco_submitted,
         pikuco_leaderboard=leaderboard,
+        my_time_availabilities=my_time_availabilities,
+        time_overlaps=time_overlaps,
+        time_poll_options=poll_option_responses,
+        my_time_vote_option_id=my_time_vote_option_id,
     )
 
 
@@ -236,6 +284,7 @@ async def create_event(
         description=payload.description,
         scheduled_at=scheduled_at,
         timezone=tz_name,
+        start_reminder_minutes=payload.start_reminder_minutes,
         status=EventStatus.DECIDED if payload.direct_winner_title else EventStatus.COLLECTING,
         selection_mode=None,
         max_proposals_per_user=payload.max_proposals_per_user,
@@ -284,6 +333,7 @@ async def update_event(
     fields = payload.model_fields_set
     previous_scheduled_at = event.scheduled_at
     previous_timezone = event.timezone
+    previous_reminder_minutes = event.start_reminder_minutes
 
     if "title" in fields and payload.title is not None:
         event.title = payload.title
@@ -293,6 +343,8 @@ async def update_event(
         event.timezone = _validate_timezone(payload.timezone)
     if "scheduled_at" in fields:
         event.scheduled_at = ensure_utc(payload.scheduled_at) if payload.scheduled_at is not None else None
+    if "start_reminder_minutes" in fields and payload.start_reminder_minutes is not None:
+        event.start_reminder_minutes = payload.start_reminder_minutes
     if "max_proposals_per_user" in fields and payload.max_proposals_per_user is not None:
         if payload.max_proposals_per_user > settings.max_proposals_per_user_cap:
             raise AppError(
@@ -314,6 +366,11 @@ async def update_event(
         ("scheduled_at" in fields and event.scheduled_at != previous_scheduled_at)
         or ("timezone" in fields and event.timezone != previous_timezone and event.scheduled_at is not None)
     )
+    reminder_changed = (
+        "start_reminder_minutes" in fields
+        and event.start_reminder_minutes != previous_reminder_minutes
+        and event.scheduled_at is not None
+    )
     if schedule_changed:
         if previous_scheduled_at is None and event.scheduled_at is not None:
             action = NotificationKind.TIME_SET
@@ -321,7 +378,20 @@ async def update_event(
             action = NotificationKind.TIME_REMOVED
         else:
             action = NotificationKind.TIME_CHANGED
-        await notification_service.sync_event_time_notifications(db, event, action)
+        await notification_service.sync_event_time_notifications(
+            db,
+            event,
+            action,
+            previous_scheduled_at=previous_scheduled_at if action == NotificationKind.TIME_CHANGED else None,
+            reschedule_message=payload.reschedule_message if action == NotificationKind.TIME_CHANGED else None,
+        )
+    elif reminder_changed:
+        await notification_service.sync_event_time_notifications(
+            db,
+            event,
+            NotificationKind.TIME_CHANGED,
+            emit_action_notification=False,
+        )
 
     await db.commit()
     return await build_event_detail(db, event, member)
